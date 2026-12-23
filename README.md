@@ -2,7 +2,7 @@
 
 A repository-level coding agent harness: a LangGraph loop with a fixed set of tools, a
 network-less container per task, hard budgets, a JSONL trace, and scoring by the official
-SWE-bench harness. See `PLAN.md` for why and `BUILD_SPEC.md` for what.
+SWE-bench harness. See [docs/PLAN.md](docs/PLAN.md) for why and [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md) for what.
 
 **Status:** the code is built and tested with a scripted model. No language model has been run,
 so there is no agent result yet.
