@@ -1,0 +1,170 @@
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import pytest
+from helpers import (
+    HAPPY,
+    PRICE,
+    ScriptedModel,
+    make_config,
+    turn,
+)
+
+from repopilot.agent.orchestrator import run_task
+from repopilot.sandbox.local_sandbox import LocalSandbox
+from repopilot.schema import Limits, ModelTurn, RunSummary, Task
+from repopilot.trace import reader
+
+
+@pytest.fixture
+def run(sandbox: LocalSandbox, task: Task, tmp_path: Path):  # type: ignore[no-untyped-def]
+    def go(turns: list[ModelTurn], **config: Any) -> tuple[RunSummary | None, ScriptedModel]:
+        model = ScriptedModel(turns)
+        out = run_task(task, make_config(**config), model, sandbox, tmp_path / "run", PRICE)
+        return out, model
+
+    return go
+
+
+def events(tmp_path: Path) -> list[Any]:
+    return reader.read(tmp_path / "run" / "calc__add-1" / "trace.jsonl")
+
+
+def checkpointed_values(tmp_path: Path) -> dict[str, Any]:
+    from repopilot.agent import graph
+
+    saver, connection = graph.open_saver(tmp_path / "run" / "checkpoints.sqlite")
+    try:
+        found = saver.get_tuple({"configurable": {"thread_id": "calc__add-1"}})
+        assert found
+        return dict(found.checkpoint["channel_values"])
+    finally:
+        connection.close()
+
+
+def test_happy_path(run: Any, repo: Path, tmp_path: Path) -> None:
+    summary, _ = run(HAPPY)
+    assert summary.terminal_state == "submitted"
+    assert (summary.lines_added, summary.lines_removed) == (1, 1)
+    assert summary.files_changed == ["calc/ops.py"]
+    assert not summary.resumed and summary.totals.steps == 4
+    assert summary.totals.cost_usd == pytest.approx(4 * 0.0015)
+    results = [e.payload for e in events(tmp_path) if e.kind == "tool_result"]
+    assert results[2]["exit_status"] == 0
+    assert (tmp_path / "run" / "calc__add-1" / "patch.diff").read_text() == summary.patch
+
+
+def test_step_limit_keeps_partial_patch(run: Any) -> None:
+    summary, _ = run(HAPPY, limits=Limits(max_steps=2))
+    assert summary.terminal_state == "step_limit"
+    assert "+    return a + b" in summary.patch
+
+
+def test_cost_limit(run: Any) -> None:
+    summary, _ = run(HAPPY, limits=Limits(max_cost_usd=0.001))
+    assert (summary.terminal_state, summary.totals.steps) == ("cost_limit", 1)
+
+
+def test_identical_calls_give_up(run: Any) -> None:
+    summary, _ = run([turn("show_diff")] * 5)
+    assert (summary.terminal_state, summary.totals.steps) == ("gave_up", 3)
+
+
+def test_no_tool_calls_give_up(run: Any) -> None:
+    summary, model = run([turn(text="hmm")] * 5)
+    assert (summary.terminal_state, summary.totals.steps) == ("gave_up", 3)
+    assert model.requests[-1][-1] == {"role": "user", "content": "Use a tool, or call finish."}
+
+
+def test_model_error(run: Any, sandbox: LocalSandbox, task: Task, tmp_path: Path) -> None:
+    from repopilot.errors import ModelError
+
+    class Broken:
+        model_id = "broken"
+
+        def complete(self, messages: Any, tools: Any) -> ModelTurn:
+            raise ModelError("nope")
+
+    summary = run_task(task, make_config(), Broken(), sandbox, tmp_path / "b", PRICE)
+    assert summary and summary.terminal_state == "model_error"
+
+
+def test_review_sends_exactly_one_revise_request(run: Any) -> None:
+    turns = [turn("finish", summary="nothing"), turn("finish", summary="still nothing")]
+    summary, model = run(turns, use_review=True)
+    assert summary.terminal_state == "submitted"
+    assert summary.review_flags == ["empty_patch"]
+    revise = [m for m in model.requests[-1] if "raised: empty_patch" in str(m.get("content"))]
+    assert len(revise) == 1
+
+
+@pytest.mark.parametrize(
+    ("turns", "config"),
+    [
+        (HAPPY, {}),
+        (HAPPY, {"limits": Limits(max_steps=1)}),
+        ([turn(text="x")] * 3, {}),
+    ],
+)
+def test_every_run_ends_with_end_event(
+    run: Any, tmp_path: Path, turns: list[ModelTurn], config: dict[str, Any]
+) -> None:
+    summary, _ = run(turns, **config)
+    last = events(tmp_path)[-1]
+    assert last.kind == "end" and last.payload["terminal_state"] == summary.terminal_state
+
+
+def test_budget_beats_recursion_limit(run: Any) -> None:
+    turns = [turn("search_text", pattern=f"p{i}") for i in range(40)]
+    summary, _ = run(turns, limits=Limits(max_steps=40))
+    assert (summary.terminal_state, summary.totals.steps) == ("step_limit", 40)
+    assert summary.review_flags == []
+
+
+def test_state_is_json_and_holds_no_secret(
+    run: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-sentinel-value")
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    run(HAPPY)
+    assert "sk-sentinel-value" not in json.dumps(checkpointed_values(tmp_path))
+    assert os.environ["LANGSMITH_TRACING"] == "false"
+    assert os.environ["LANGCHAIN_TRACING_V2"] == "false"
+
+
+def test_rerun_without_resume_is_refused(run: Any) -> None:
+    from repopilot.errors import ConfigError
+
+    run(HAPPY)
+    with pytest.raises(ConfigError):
+        run(HAPPY)
+
+
+@pytest.mark.parametrize(("decision", "state"), [("accept", "submitted"), ("reject", "rejected")])
+def test_approval(
+    run: Any, sandbox: LocalSandbox, task: Task, tmp_path: Path, decision: str, state: str
+) -> None:
+    paused, _ = run(HAPPY, require_approval=True)
+    assert paused is None
+    folder = tmp_path / "run" / "calc__add-1"
+    assert (folder / "awaiting_approval").exists() and not (folder / "summary.json").exists()
+    assert not any(e.kind == "end" for e in events(tmp_path))
+
+    model = ScriptedModel(HAPPY)
+    summary = run_task(
+        task,
+        make_config(require_approval=True),
+        model,
+        sandbox,
+        tmp_path / "run",
+        PRICE,
+        decision=decision,  # type: ignore[arg-type]
+    )
+    assert summary and summary.terminal_state == state and not summary.resumed
+    assert model.requests == [] and summary.totals.steps == 4
+    assert summary.patch.count("+    return a + b") == 1
+    kinds = [e.kind for e in events(tmp_path)]
+    assert kinds.count("approval") == 1 and kinds.count("end") == 1
+    assert not (folder / "awaiting_approval").exists()

@@ -1,0 +1,15 @@
+from helpers import Tools
+
+
+def test_fails_before_fix_passes_after(tools: Tools) -> None:
+    before = tools("run_tests", selectors=["tests/test_ops.py"])
+    assert before.exit_status == 1 and before.output.startswith("exit status 1")
+    tools("apply_edit", path="calc/ops.py", old="a - b", new="a + b")
+    after = tools("run_tests")
+    assert after.exit_status == 0, after.output
+
+
+def test_invalid_selector_not_executed(tools: Tools) -> None:
+    result = tools("run_tests", selectors=["-k foo"])
+    assert result.rejected_reason == "invalid_selector"
+    assert tools.spy.calls == []
