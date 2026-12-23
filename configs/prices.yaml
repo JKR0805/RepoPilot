@@ -1,0 +1,9 @@
+# Prices in USD per million tokens. Add an entry only from the provider's own price page,
+# with the date and URL below. A model with no entry is refused at start-up.
+snapshot_date: null
+source_url: null
+models: {}
+#  provider/model-id:
+#    input_per_mtok:
+#    output_per_mtok:
+#    cached_input_per_mtok:
