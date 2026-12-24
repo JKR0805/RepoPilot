@@ -1,0 +1,13 @@
+# Settings laid over mini-swe-agent's swebench.yaml for the B0 baseline, to match the
+# RepoPilot limits and container. See scripts/run_baseline.md.
+agent:
+  step_limit: 40
+  cost_limit: 1.0
+  wall_time_limit_seconds: 1800
+environment:
+  timeout: 600
+  run_args: ["--rm", "--network", "none", "--memory", "4g", "--cpus", "2", "--pids-limit", "512"]
+model:
+  # NVIDIA's model page says up to 1M; the lower figure it also mentions is used here. It only
+  # decides when the history is summarised.
+  context_window: 262144
