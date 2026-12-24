@@ -9,7 +9,8 @@ from typing import Any, Protocol
 from repopilot.errors import ModelError
 from repopilot.schema import ModelTurn, ToolCall, Usage
 
-BACKOFF_S = (2, 4, 8, 16)
+# about four minutes in total: free tiers count requests per minute
+BACKOFF_S = (2, 4, 8, 16, 32, 60, 60, 60)
 REQUEST_TIMEOUT_S = 300
 
 
