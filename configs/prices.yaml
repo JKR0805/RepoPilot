@@ -2,7 +2,22 @@
 # with the date and URL below. A model with no entry is refused at start-up.
 snapshot_date: null
 source_url: null
-models: {}
+models:
+  # NVIDIA trial endpoint (free developer access), no per-token charge; added 2026-12-24
+  nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b:
+    input_per_mtok: 0
+    output_per_mtok: 0
+    cached_input_per_mtok: 0
+  # NVIDIA trial endpoint (free developer access), no per-token charge; added 2026-12-24
+  nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b:
+    input_per_mtok: 0
+    output_per_mtok: 0
+    cached_input_per_mtok: 0
+  # local inference on this machine (Ollama), no per-token charge; added 2026-12-23
+  ollama_chat/qwen3:8b:
+    input_per_mtok: 0
+    output_per_mtok: 0
+    cached_input_per_mtok: 0
 #  provider/model-id:
 #    input_per_mtok:
 #    output_per_mtok:

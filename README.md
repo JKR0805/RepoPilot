@@ -4,8 +4,10 @@ A repository-level coding agent harness: a LangGraph loop with a fixed set of to
 network-less container per task, hard budgets, a JSONL trace, and scoring by the official
 SWE-bench harness. See [docs/PLAN.md](docs/PLAN.md) for why and [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md) for what.
 
-**Status:** the code is built and tested with a scripted model. No language model has been run,
-so there is no agent result yet.
+**Status:** the code is built and tested. Only single trial runs of the tools-only agent have been
+made with real models: on three development tasks, Nemotron 3.5 Super (NVIDIA's free API) solved
+one and a local `qwen3:8b` solved none. The tool messages changed after those runs. There is no
+comparison between configurations and no baseline result yet.
 
 ## Set up (WSL2 Ubuntu, Docker Desktop running with WSL integration)
 
