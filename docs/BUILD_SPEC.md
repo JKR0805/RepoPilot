@@ -216,7 +216,7 @@ An explicitly authored LangGraph `StateGraph`. The behaviour below is the experi
 
 **Approval pause and resume** — when the graph pauses at `approval`, `run_task` returns `None`, emits no `end` event and writes no `summary.json`, so `repopilot run` neither skips nor re-runs the instance; it is listed as `awaiting_approval`. `repopilot approve` rebuilds `Deps` from `manifest.json` and the task, reuses the live container if present (otherwise `finalize` uses `workspace_patch`), and runs `graph.invoke(Command(resume=decision), config)` *(expected API: `from langgraph.types import Command`)*.
 
-**Partial patch rule:** the patch is submitted for scoring for every terminal state (decision fixed here so all configurations are treated alike).
+**Partial patch rule:** only a run that ends in `submitted` has its patch scored; every other terminal state is scored as an empty patch, as mini-swe-agent does, so all configurations are treated alike. The partial patch is still recorded. (Changed before the pilot; see decision 17.)
 
 **Fallback:** if `test_langgraph_contract.py` fails on the pinned version and cannot be fixed inside `graph.py`, implement `run_task` as a plain loop calling the same node functions in the same order, and replace resume with a restart from scratch. Record the reason in `docs/decisions.md`. Nothing outside `agent/graph.py` and `agent/orchestrator.py` changes.
 

@@ -52,3 +52,9 @@ The LangGraph contract tests all pass, so the plain-loop fallback is **not** use
 16. An `outside_workspace` refusal names the directory to use, and an empty literal search says that
     the pattern was matched as text. Both came from watching small models waste steps. Runs made
     before this change are not comparable with runs made after it.
+
+## Scoring stopped runs (before the pilot)
+
+17. Only `submitted` runs have their patch scored. Step, token, cost and time limits, `gave_up`
+    and errors are scored as empty patches. A `model_error` or `sandbox_error` that comes from the
+    service or the machine should be rerun, not counted.

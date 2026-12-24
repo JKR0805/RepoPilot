@@ -44,12 +44,7 @@ repopilot compare runs/b0 runs/b1
 
 ## Mismatches to report with any result
 
-- **Decide before the pilot:** on `LimitsExceeded` and `TimeExceeded` mini-swe-agent submits an
-  empty patch, while RepoPilot submits its partial patch. The spec wants all configurations
-  treated alike, and as it stands the difference favours B1 and B2. Either score B1 and B2 with
-  empty patches on limit states, or recover the baseline's working diff from its container.
-
-- The baseline prices calls with litellm's cost table; RepoPilot uses `configs/prices.yaml`.
+- A run that is stopped by a limit is scored as an empty patch in every configuration, because\n  mini-swe-agent submits nothing then (decision 17).\n\n- The baseline prices calls with litellm's cost table; RepoPilot uses `configs/prices.yaml`.
   Compare token counts as well as dollars.
 - The baseline has a real shell; RepoPilot has a fixed tool set. That is the point of the comparison.
 - One command timeout in the baseline against separate tool and test timeouts here.
