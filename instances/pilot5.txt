@@ -1,0 +1,10 @@
+# dataset: SWE-bench/SWE-bench_Lite
+# split: dev
+# revision: b0dde1093fe417d83b7184254edf8199c1f0dff5
+# selection: ids not used in development, shuffled with seed 20261224, first 5 passing repopilot sanity
+# excluded (gold patch unresolved): pyvista-4315 pydicom-1139 pydicom-1413 pvlib-1154
+sqlfluff__sqlfluff-2419
+pylint-dev__astroid-1268
+pydicom__pydicom-1694
+sqlfluff__sqlfluff-1763
+sqlfluff__sqlfluff-1517

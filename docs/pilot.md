@@ -76,6 +76,40 @@ All three configurations with Nemotron 3.5 Super:
 - Traced wall time came out about 8% shorter than the span of trace timestamps under WSL. The cause
   is unverified; check it before comparing times.
 
+## Five-task pilot (2026-12-24)
+
+Model: Nemotron 3.5 Super (NVIDIA free API). One run per task and configuration, 40-step limit,
+only `submitted` runs scored with their patch (decision 17).
+
+**Choosing the tasks** (`instances/pilot5.txt`): the Lite dev ids not used during development,
+shuffled with seed 20261224, taking the first five that pass `repopilot sanity`.
+
+- Excluded because the gold patch does not resolve them in the current image: pyvista-4315,
+  pvlib-1154, pydicom-1139, pydicom-1413 (and pvlib-1707, see above).
+- Two images failed to download on the first attempt and worked on the second; that looked like
+  a gold failure until the logs were read.
+- Three of the five tasks are from sqlfluff, so this is not a balanced sample.
+
+| Task | B0 mini-swe-agent | B1 tools only | B2 plan and review |
+|---|---|---|---|
+| sqlfluff-2419 | resolved | resolved | resolved |
+| pydicom-1694 | resolved | resolved | resolved |
+| astroid-1268 | resolved | unresolved | gave up (repeated call) |
+| sqlfluff-1763 | step limit | step limit | unresolved |
+| sqlfluff-1517 | step limit | step limit | step limit |
+| **Resolved** | **3/5** | **2/5** | **2/5** |
+| Input tokens, total | 1,700,688 | 1,129,364 | 888,748 |
+| Output tokens, total | 27,786 | 24,791 | 18,503 |
+
+- One task separates the configurations, in one run each. This does not rank them.
+- The 40-step limit stopped five of the fifteen runs, all on sqlfluff-1763 and 1517. The limit is
+  not yet fixed for the main comparison.
+- The empty-patch rule dropped one non-empty partial patch (B1, sqlfluff-1517).
+- One model reply in that run took about 18 minutes. Slow replies can cause timeouts.
+- `run_tests` output is noisy in two images, the same for all configurations: 50 tests of
+  `test_dataset.py` in pydicom-1694 fail on the untouched code, and the full suite of
+  sqlfluff-2419 stops at collection errors in the dbt plugin, though selected paths run.
+
 ## Not done yet
 
-5-task pilot, the 50-instance comparison, checkpoint overhead per step.
+Fixing the step limit, the 50-instance comparison, checkpoint overhead per step.
