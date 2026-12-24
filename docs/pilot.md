@@ -39,6 +39,43 @@ image, and `repopilot score` scored it: completed, unresolved, no harness errors
 the snapshot-based patch, predictions file, report path and result attachment. Its run directory,
 `runs/scripted-check/`, must stay out of any results.
 
+## Model trials and first run of all configurations (2026-12-23 and 24)
+
+Lite dev tasks marshmallow-1343, marshmallow-1359 and pydicom-901, one run each, scored by the
+official harness.
+
+Choosing a model (tools only, before the tool-message changes in decisions 15 and 16):
+
+| Model | Outcome |
+|---|---|
+| `qwen3:8b`, local Ollama, 32k context | 0/3, all patches empty |
+| Nemotron 3.5 Super 120B, NVIDIA free API | resolved marshmallow-1343 |
+| Nemotron 3 Ultra 550B, NVIDIA free API | marshmallow-1343 timed out at 30 minutes |
+
+Kimi K3.1 Pro, MiniMax M3.1 Flash and Qwen4 35B gave no reply to a one-line request within four
+minutes; GLM 5.3 Flash took 79 s. This was one occasion, on a free service.
+
+All three configurations with Nemotron 3.5 Super:
+
+| Task | B0 mini-swe-agent | B1 tools only | B2 plan and review |
+|---|---|---|---|
+| marshmallow-1343 | resolved | resolved | gave up (repeated call), no change |
+| marshmallow-1359 | unresolved | unresolved | gave up (repeated call), no change |
+| pydicom-901 | unresolved | unresolved | unresolved |
+
+- The pydicom-901 cells for B1 and B2 are a rerun after a fault in `run_tests` argument handling
+  was fixed (a list written as text had reached pytest as one selector). The other B1 and B2
+  cells were run before that fix.
+- The B2 review step ran in one of these runs (the pydicom-901 rerun) and raised no flags on a
+  wrong patch.
+- The baseline ran with the network off and the settings in `configs/b0_overrides.yaml`. No run of
+  it hit a limit, so the empty-versus-partial patch question in `scripts/run_baseline.md` did not
+  arise.
+- The provider states no rate limits and may use prompts for training; its terms allow testing and
+  evaluation only.
+- Traced wall time came out about 8% shorter than the span of trace timestamps under WSL. The cause
+  is unverified; check it before comparing times.
+
 ## Not done yet
 
-Baseline run, model pilot, cost and token profile, checkpoint overhead per step.
+5-task pilot, the 50-instance comparison, checkpoint overhead per step.

@@ -1,7 +1,7 @@
 # B0: the mini-swe-agent baseline
 
-Pinned version: **mini-swe-agent 3.1.0**, installed apart from this package. Options below were
-read from its installed source on 2026-12-23. **No baseline run has been made yet.**
+Pinned version: **mini-swe-agent 3.1.0**, installed apart from this package. It has been run on
+three development tasks (see [docs/pilot.md](../docs/pilot.md)) with the command below.
 
 ```bash
 uv venv --python 3.11 ~/.venvs/mini
@@ -11,16 +11,20 @@ VIRTUAL_ENV=~/.venvs/mini uv pip install mini-swe-agent==3.1.0
   --subset lite --split dev \
   --model PROVIDER/MODEL \
   --filter '^(ID1|ID2)$' \
-  -c swebench.yaml \
-  -c agent.step_limit=40 \
-  -c agent.cost_limit=1.0 \
-  -c agent.wall_time_limit_seconds=1800 \
+  -c swebench.yaml -c configs/b0_overrides.yaml \
   --environment-class docker \
   -w 1 -o runs/b0-raw
 ```
 
 Build the `--filter` expression from the same instance list the RepoPilot configurations use.
 `--subset verified --split test` selects the Verified sample.
+
+A model that LiteLLM has no entry for also needs `export MSWEA_COST_TRACKING=ignore_errors`, and
+`model.context_window` set, without which it stops before the first call. `MSWEA_CONFIGURED=true`
+skips the first-run set-up prompt.
+
+`configs/b0_overrides.yaml` sets the limits below, turns the container's network off and gives it
+the memory, CPU and process limits of the RepoPilot container.
 
 | `Limits` field | Baseline setting |
 |---|---|
@@ -49,6 +53,6 @@ repopilot compare runs/b0 runs/b1
   Compare token counts as well as dollars.
 - The baseline has a real shell; RepoPilot has a fixed tool set. That is the point of the comparison.
 - One command timeout in the baseline against separate tool and test timeouts here.
-- Network and resource limits of the baseline container are its own. Check them
-  (`environment.run_args`) and record them before a measured run.
+- The baseline container's network and resource limits come from the override file, not from
+  `DockerSandbox`: capabilities are not dropped there.
 - mini-swe-agent does not pin the dataset revision. Record the revision it loaded.
