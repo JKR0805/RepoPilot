@@ -61,3 +61,23 @@ The LangGraph contract tests all pass, so the plain-loop fallback is **not** use
 18. The step limit is 60, not 40, in all three configurations, after the pilot. The 60 steps did
     not make either rerun task resolve, but two runs finished on their own after step 40. Results
     at 40 and at 60 are not mixed in one comparison. The token and wall-time limits are unchanged.
+
+## The 50-task sample
+
+19. `instances/verified_sample50_seed20261224.txt` is the sample. It is not redrawn. Before any
+    model runs on it, the official fix and an empty patch are scored on each task. A task is
+    excluded only if the official fix does not resolve it, or the empty patch does, after one
+    retry and after the logs rule out an image pull or machine fault. An excluded task is excluded
+    from all three configurations and is not replaced; results are reported as N of 50.
+
+Checked on the sample (2026-12-24), before any model run: the official fix resolves all 50 tasks
+and the empty patch resolves none, so nothing is excluded. The agent's test command was then run
+on one existing test file in each of the 50 images, untouched and with no network. It ran tests in
+all 50 and left no new files in the repository. In 46 the file passed. In psf__requests-2931,
+pytest-dev__pytest-7236, scikit-learn__scikit-learn-10844 and scikit-learn__scikit-learn-25102
+some tests failed or errored on untouched code. Those four files were run again under the B0
+container settings (mini-swe-agent's `docker run` arguments, environment and shell, reproduced with
+the docker command line) and the same tests failed by name, so the failures come from the image or
+the missing network, not from the B1/B2 container. In requests the image's `httpbin` fixture is
+broken and two tests need a connection; the other causes were not looked into.
+This checks one file per task, so it narrows decision 11 but does not close it.

@@ -1,0 +1,54 @@
+# dataset: SWE-bench/SWE-bench_Verified
+# split: test
+# revision: 78f471bf655a3137b2e8a75af1501690ec009ec3
+# seed: 20261224
+astropy__astropy-12907
+astropy__astropy-13033
+django__django-10973
+django__django-11099
+django__django-11133
+django__django-11211
+django__django-11555
+django__django-11815
+django__django-12325
+django__django-12741
+django__django-13023
+django__django-13033
+django__django-13089
+django__django-13346
+django__django-13417
+django__django-14122
+django__django-14140
+django__django-14376
+django__django-14500
+django__django-14855
+django__django-16032
+django__django-16100
+django__django-16116
+django__django-16938
+matplotlib__matplotlib-20859
+matplotlib__matplotlib-23412
+matplotlib__matplotlib-24026
+psf__requests-2931
+psf__requests-5414
+pydata__xarray-3993
+pydata__xarray-4687
+pydata__xarray-6599
+pytest-dev__pytest-7236
+pytest-dev__pytest-7982
+scikit-learn__scikit-learn-10844
+scikit-learn__scikit-learn-13124
+scikit-learn__scikit-learn-13142
+scikit-learn__scikit-learn-25102
+sphinx-doc__sphinx-11445
+sphinx-doc__sphinx-7462
+sphinx-doc__sphinx-8269
+sphinx-doc__sphinx-8621
+sphinx-doc__sphinx-9711
+sympy__sympy-13551
+sympy__sympy-14248
+sympy__sympy-14711
+sympy__sympy-15349
+sympy__sympy-21930
+sympy__sympy-22080
+sympy__sympy-23413
