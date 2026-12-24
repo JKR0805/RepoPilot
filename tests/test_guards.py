@@ -65,3 +65,9 @@ def test_truncate() -> None:
     assert text.startswith("H" * 20)
     assert text.endswith("T" * 10)
     assert "truncated 170 chars" in text
+
+
+def test_outside_refusal_says_where_to_look(repo: Path, sandbox: LocalSandbox) -> None:
+    with pytest.raises(GuardError) as err:
+        resolve_path(str(repo), "/elsewhere", sandbox)
+    assert str(repo) in err.value.detail

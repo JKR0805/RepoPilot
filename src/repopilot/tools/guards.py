@@ -21,7 +21,8 @@ def resolve_path(workdir: str, user_path: str, sandbox: Sandbox) -> str:
     joined = user_path if posixpath.isabs(user_path) else posixpath.join(workdir, user_path)
     path = posixpath.normpath(joined)
     if not _inside(path, workdir):
-        raise GuardError("outside_workspace")
+        hint = f"use a path inside {workdir}; relative paths start there"
+        raise GuardError("outside_workspace", hint)
     if ".git" in path[len(workdir) :].split("/"):
         raise GuardError("git_internal")
 

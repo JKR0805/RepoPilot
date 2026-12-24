@@ -5,6 +5,10 @@ from repopilot.tools.context import Outcome, ToolContext
 
 MAX_MATCHES = 100
 MAX_LINE_CHARS = 300
+NO_MATCHES = "[no matches]"
+LITERAL_HINT = (
+    " the pattern was matched as literal text; set fixed to false for a regular expression"
+)
 
 
 def _grep(ctx: ToolContext, argv: list[str]) -> Outcome:
@@ -19,7 +23,7 @@ def _grep(ctx: ToolContext, argv: list[str]) -> Outcome:
     shown = [line[:MAX_LINE_CHARS] for line in lines[:MAX_MATCHES]]
     if len(lines) > MAX_MATCHES:
         shown.append(f"[{len(lines) - MAX_MATCHES} more matches not shown]")
-    return Outcome("\n".join(shown) or "[no matches]")
+    return Outcome("\n".join(shown) or NO_MATCHES)
 
 
 def _sort_key(line: str) -> tuple[str, int]:
@@ -31,7 +35,10 @@ def _sort_key(line: str) -> tuple[str, int]:
 def search_text(ctx: ToolContext, pattern: str, path: str, fixed: bool) -> Outcome:
     root = ctx.resolve(path)
     mode = "-F" if fixed else "-E"
-    return _grep(ctx, ["grep", "-rnIH", "--exclude-dir=.git", mode, "-e", pattern, "--", root])
+    outcome = _grep(ctx, ["grep", "-rnIH", "--exclude-dir=.git", mode, "-e", pattern, "--", root])
+    if fixed and outcome.output == NO_MATCHES:
+        return Outcome(NO_MATCHES + LITERAL_HINT)
+    return outcome
 
 
 def find_symbol(ctx: ToolContext, name: str) -> Outcome:

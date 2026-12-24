@@ -43,3 +43,11 @@ The LangGraph contract tests all pass, so the plain-loop fallback is **not** use
 13. `approve` and `--resume` restore the workspace before the graph continues, including in a new
     container.
 14. A run without `--resume` over an unfinished instance is refused instead of overwriting it.
+
+## Tool messages (after the first model trials)
+
+15. `run_tests` accepts one string as a list of one selector. The schema shown to the model still
+    says array; the selector is checked the same way.
+16. An `outside_workspace` refusal names the directory to use, and an empty literal search says that
+    the pattern was matched as text. Both came from watching small models waste steps. Runs made
+    before this change are not comparable with runs made after it.

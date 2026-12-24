@@ -4,7 +4,7 @@ import time
 from collections.abc import Callable
 from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from repopilot.errors import GuardError
 from repopilot.sandbox.base import Sandbox
@@ -47,6 +47,11 @@ class _ApplyEdit(_Args):
 
 class _RunTests(_Args):
     selectors: Annotated[list[str], Field(max_length=10)] = []
+
+    @field_validator("selectors", mode="before")
+    @classmethod
+    def _one_string_is_one_selector(cls, value: Any) -> Any:
+        return [value] if isinstance(value, str) else value
 
 
 class _NoArgs(_Args):

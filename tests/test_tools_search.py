@@ -14,7 +14,9 @@ def test_dash_pattern_is_not_an_option(tools: Tools, repo: Path) -> None:
 
 
 def test_no_matches(tools: Tools) -> None:
-    assert tools("search_text", pattern="zzz_absent").output == "[no matches]"
+    literal = tools("search_text", pattern="zzz_absent").output
+    assert literal.startswith("[no matches]") and "literal text" in literal
+    assert tools("search_text", pattern="zzz_absent", fixed=False).output == "[no matches]"
 
 
 def test_find_symbol(tools: Tools) -> None:

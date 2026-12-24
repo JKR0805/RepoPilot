@@ -13,3 +13,14 @@ def test_invalid_selector_not_executed(tools: Tools) -> None:
     result = tools("run_tests", selectors=["-k foo"])
     assert result.rejected_reason == "invalid_selector"
     assert tools.spy.calls == []
+
+
+def test_a_single_string_is_one_selector(tools: Tools) -> None:
+    result = tools("run_tests", selectors="tests/test_ops.py")
+    assert result.ok and "tests/test_ops.py" in result.output
+
+
+def test_a_single_string_is_still_checked(tools: Tools) -> None:
+    result = tools("run_tests", selectors="-k foo")
+    assert result.rejected_reason == "invalid_selector"
+    assert tools.spy.calls == []
