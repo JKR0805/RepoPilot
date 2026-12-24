@@ -3,6 +3,13 @@
 snapshot_date: null
 source_url: null
 models:
+  # https://openrouter.ai/api/v1/models, read 2026-12-24. These are the rates for prompts under 32k
+  # tokens; longer prompts cost 0.10 / 0.40 / 0.02, which this file cannot express, so the traced
+  # cost is too low for them. Check the real spend on the OpenRouter account.
+  openrouter/qwen/qwen3.7-flash:
+    input_per_mtok: 0.03
+    output_per_mtok: 0.13
+    cached_input_per_mtok: 0.006
   # NVIDIA trial endpoint (free developer access), no per-token charge; added 2026-12-24
   nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b:
     input_per_mtok: 0

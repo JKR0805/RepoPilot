@@ -1,0 +1,11 @@
+# Prepared on 2026-12-24 and never run.
+name: b2-qwen37-flash
+model_id: "openrouter/qwen/qwen3.7-flash"
+system_prompt_file: prompts/system_b2.md
+use_plan: true
+use_review: true
+strict_tests: true
+prices_file: configs/prices.yaml
+max_tool_output_chars: 8000
+keep_recent_results: 12
+limits: {max_steps: 60, max_input_tokens: 2000000, max_cost_usd: 1.0, max_wall_s: 1800, tool_timeout_s: 120, test_timeout_s: 600, max_identical_calls: 3}

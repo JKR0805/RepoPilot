@@ -1,0 +1,5 @@
+# Prepared on 2026-12-24 and never run.
+# Laid over swebench.yaml and b0_overrides.yaml, in that order, for a B0 run on this model.
+model:
+  # context length listed by https://openrouter.ai/api/v1/models on 2026-12-24
+  context_window: 1000000
