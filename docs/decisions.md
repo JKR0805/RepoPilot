@@ -47,7 +47,8 @@ The LangGraph contract tests all pass, so the plain-loop fallback is **not** use
 ## Tool messages (after the first model trials)
 
 15. `run_tests` accepts one string as a list of one selector. The schema shown to the model still
-    says array; the selector is checked the same way.
+    says array; the selector is checked the same way. A string that starts with `[` is refused: it
+    is a list written as text.
 16. An `outside_workspace` refusal names the directory to use, and an empty literal search says that
     the pattern was matched as text. Both came from watching small models waste steps. Runs made
     before this change are not comparable with runs made after it.

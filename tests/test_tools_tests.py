@@ -1,3 +1,4 @@
+import pytest
 from helpers import Tools
 
 
@@ -23,4 +24,12 @@ def test_a_single_string_is_one_selector(tools: Tools) -> None:
 def test_a_single_string_is_still_checked(tools: Tools) -> None:
     result = tools("run_tests", selectors="-k foo")
     assert result.rejected_reason == "invalid_selector"
+    assert tools.spy.calls == []
+
+
+@pytest.mark.parametrize("text", ["[a.py, b.py]", ' ["a.py"]'])
+def test_a_list_written_as_text_is_refused(tools: Tools, text: str) -> None:
+    result = tools("run_tests", selectors=text)
+    assert result.rejected_reason.startswith("invalid_arguments")
+    assert "valid list" in result.output
     assert tools.spy.calls == []

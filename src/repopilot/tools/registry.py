@@ -51,7 +51,10 @@ class _RunTests(_Args):
     @field_validator("selectors", mode="before")
     @classmethod
     def _one_string_is_one_selector(cls, value: Any) -> Any:
-        return [value] if isinstance(value, str) else value
+        # "[a, b]" is a list written as text: leave it, so that it is refused as not a list
+        if isinstance(value, str) and not value.lstrip().startswith("["):
+            return [value]
+        return value
 
 
 class _NoArgs(_Args):
