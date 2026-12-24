@@ -1,7 +1,7 @@
 # Settings laid over mini-swe-agent's swebench.yaml for the B0 baseline, to match the
 # RepoPilot limits and container. See scripts/run_baseline.md.
 agent:
-  step_limit: 40
+  step_limit: 60
   cost_limit: 1.0
   wall_time_limit_seconds: 1800
 environment:

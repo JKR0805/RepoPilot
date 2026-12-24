@@ -6,8 +6,8 @@ SWE-bench harness. See [docs/PLAN.md](docs/PLAN.md) for why and [docs/BUILD_SPEC
 
 **Status:** the code is built and tested, and a five-task pilot has run with one model (Nemotron
 3.5 Super on NVIDIA's free API). Run once each, the baseline solved 3 of 5, the tools-only agent 2
-and the plan-and-review agent 2. That is too small to rank them. The 50-instance comparison has
-not been run. See [docs/pilot.md](docs/pilot.md).
+and the plan-and-review agent 2. That is too small to rank them. The step limit has since been
+raised from 40 to 60. The 50-instance comparison has not been run. See [docs/pilot.md](docs/pilot.md).
 
 ## Set up (WSL2 Ubuntu, Docker Desktop running with WSL integration)
 

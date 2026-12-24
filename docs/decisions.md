@@ -58,3 +58,6 @@ The LangGraph contract tests all pass, so the plain-loop fallback is **not** use
 17. Only `submitted` runs have their patch scored. Step, token, cost and time limits, `gave_up`
     and errors are scored as empty patches. A `model_error` or `sandbox_error` that comes from the
     service or the machine should be rerun, not counted.
+18. The step limit is 60, not 40, in all three configurations, after the pilot. The 60 steps did
+    not make either rerun task resolve, but two runs finished on their own after step 40. Results
+    at 40 and at 60 are not mixed in one comparison. The token and wall-time limits are unchanged.

@@ -1,0 +1,5 @@
+# dataset: SWE-bench/SWE-bench_Lite
+# split: dev
+# revision: b0dde1093fe417d83b7184254edf8199c1f0dff5
+sqlfluff__sqlfluff-1763
+sqlfluff__sqlfluff-1517

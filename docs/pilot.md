@@ -110,6 +110,22 @@ shuffled with seed 20261224, taking the first five that pass `repopilot sanity`.
   `test_dataset.py` in pydicom-1694 fail on the untouched code, and the full suite of
   sqlfluff-2419 stops at collection errors in the dbt plugin, though selected paths run.
 
+## Step limit: 40 against 60 (2026-12-24)
+
+sqlfluff-1763 and 1517 rerun once in each configuration with a 60-step limit:
+
+| Task | B0 mini-swe-agent | B1 tools only | B2 plan and review |
+|---|---|---|---|
+| sqlfluff-1763 | submitted at step 56, unresolved | step limit, no change | submitted at step 46, unresolved |
+| sqlfluff-1517 | step limit | gave up at step 41 (repeated call) | step limit |
+
+- None of the six resolved. Two runs ended on their own past step 40, so the old limit would have
+  cut them off; their patches were still wrong.
+- The limit is 60 for the main comparison (decision 18).
+- A single baseline run used up to 1,487,179 input tokens.
+- The laptop entered standby during B1 sqlfluff-1517, which suspended the run for over an hour.
+  Its wall time is not usable. Keep the machine awake during long runs.
+
 ## Not done yet
 
-Fixing the step limit, the 50-instance comparison, checkpoint overhead per step.
+The 50-instance comparison, checkpoint overhead per step.
