@@ -4,10 +4,11 @@ A repository-level coding agent harness: a LangGraph loop with a fixed set of to
 network-less container per task, hard budgets, a JSONL trace, and scoring by the official
 SWE-bench harness. See [docs/PLAN.md](docs/PLAN.md) for why and [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md) for what.
 
-**Status:** the code is built and tested, and a five-task pilot has run with one model (Nemotron
-3.5 Super on NVIDIA's free API). Run once each, the baseline solved 3 of 5, the tools-only agent 2
-and the plan-and-review agent 2. That is too small to rank them. The step limit has since been
-raised from 40 to 60. The 50-instance comparison has not been run. See [docs/pilot.md](docs/pilot.md).
+**Status:** the code is built and tested, and the three configurations have each run once on a
+50-task sample of SWE-bench Verified with one model (Nemotron 3.5 Super on NVIDIA's free API).
+The mini-swe-agent baseline resolved 31, the tools-only agent 22 and the plan-and-review agent 15.
+This is a sample, not a leaderboard result. See [docs/results.md](docs/results.md), and
+[docs/pilot.md](docs/pilot.md) for the earlier trials.
 
 ## Set up (WSL2 Ubuntu, Docker Desktop running with WSL integration)
 

@@ -128,4 +128,4 @@ sqlfluff-1763 and 1517 rerun once in each configuration with a 60-step limit:
 
 ## Not done yet
 
-The 50-instance comparison, checkpoint overhead per step.
+The 50-instance comparison has since run: see [results.md](results.md).
