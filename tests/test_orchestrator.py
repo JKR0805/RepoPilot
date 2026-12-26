@@ -72,6 +72,36 @@ def test_identical_calls_give_up(run: Any) -> None:
     assert (summary.terminal_state, summary.totals.steps) == ("gave_up", 3)
 
 
+def test_second_identical_call_is_warned_and_not_run(run: Any, tmp_path: Path) -> None:
+    turns = [turn("show_diff"), turn("show_diff"), turn("list_files"), turn("show_diff")]
+    summary, model = run([*turns, turn("finish", summary="x")])
+    assert summary.terminal_state == "submitted"
+    results = [e.payload for e in events(tmp_path) if e.kind == "tool_result"]
+    assert [r["rejected_reason"] for r in results] == ["", "repeated_call", "", "", ""]
+    assert "will end the run" in model.requests[2][-1]["content"]
+
+
+def test_model_is_told_when_steps_run_low(run: Any, tmp_path: Path) -> None:
+    turns = [turn("search_text", pattern=f"p{i}") for i in range(4)]
+    _, model = run([*turns, turn("finish", summary="x")], limits=Limits(max_steps=13))
+    assert "call finish now" not in model.requests[2][-1]["content"]
+    assert "10 steps left" in model.requests[3][-1]["content"]
+    assert [e.kind for e in events(tmp_path)].count("notice") == 2
+
+
+def test_model_is_told_how_tests_are_named(run: Any) -> None:
+    _, model = run([turn("finish", summary="x")])
+    assert "name tests by file path" in model.requests[0][1]["content"]
+
+
+def test_review_does_not_cost_a_finished_run_its_last_step(run: Any) -> None:
+    limits = Limits(max_steps=2)
+    summary, _ = run(
+        [turn("list_files"), turn("finish", summary="x")], use_review=True, limits=limits
+    )
+    assert summary.terminal_state == "submitted" and summary.review_flags == ["empty_patch"]
+
+
 def test_no_tool_calls_give_up(run: Any) -> None:
     summary, model = run([turn(text="hmm")] * 5)
     assert (summary.terminal_state, summary.totals.steps) == ("gave_up", 3)

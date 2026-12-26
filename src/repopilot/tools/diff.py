@@ -56,11 +56,17 @@ def workspace_patch(sandbox: Sandbox, workdir: str, base_tree: str, paths: list[
         return raw.decode("utf-8", errors="strict")
 
 
+def discard_changes(sandbox: Sandbox, workdir: str, tree: str) -> bool:
+    """Reset the workspace to `tree`. True if anything had changed. Ignored files are left."""
+    if snapshot_tree(sandbox, workdir) == tree:
+        return False
+    git(sandbox, workdir, "read-tree", "--reset", "-u", tree)
+    return True
+
+
 def restore_workspace(sandbox: Sandbox, workdir: str, base_tree: str, patch: str) -> None:
     """Reset the workspace to the snapshot, then re-apply `patch`. Safe to repeat."""
-    current = snapshot_tree(sandbox, workdir)
-    if current != base_tree:
-        git(sandbox, workdir, "read-tree", "--reset", "-u", base_tree)
+    discard_changes(sandbox, workdir, base_tree)
     if patch:
         path = f"{workdir}/.git/repopilot.patch"
         sandbox.write_file(path, patch.encode("utf-8"))

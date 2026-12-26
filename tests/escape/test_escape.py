@@ -5,7 +5,7 @@ from helpers import (
 )
 
 from repopilot.sandbox.docker_sandbox import DockerSandbox
-from repopilot.schema import Task, ToolCall
+from repopilot.schema import Limits, Task, ToolCall
 from repopilot.tools.registry import ToolRegistry
 
 pytestmark = pytest.mark.docker
@@ -22,8 +22,6 @@ def test_no_network(box: DockerSandbox) -> None:
 
 
 def test_no_host_credentials(docker_image: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    from repopilot.schema import Limits
-
     names = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "HF_TOKEN", "MODAL_TOKEN_SECRET"]
     for name in names:
         monkeypatch.setenv(name, "sk-sentinel")
@@ -86,8 +84,34 @@ def test_tools_in_container(box: DockerSandbox, box_task: Task) -> None:
     tools = Tools(box, box_task)  # type: ignore[arg-type]
     assert "calc/ops.py" in tools("list_files").output
     assert "calc/ops.py:1:" in tools("find_symbol", name="add").output
-    assert tools("run_tests").exit_status == 1
+    assert tools("run_tests", selectors=["tests"]).exit_status == 1
     assert tools("apply_edit", path="calc/ops.py", old="a - b", new="a + b").ok
-    assert tools("run_tests").exit_status == 0
+    assert tools("run_tests", selectors=["tests"]).exit_status == 0
     diff = tools("show_diff").output
     assert "+    return a + b" in diff and "mode" not in diff
+
+
+def test_script_runs_contained_and_leaves_no_change(box: DockerSandbox, box_task: Task) -> None:
+    tools = Tools(box, box_task)  # type: ignore[arg-type]
+    assert tools("apply_edit", path="calc/ops.py", old="a - b", new="a + b").ok
+    code = (
+        "import socket, subprocess\n"
+        "open('calc/ops.py', 'w').write('broken')\n"
+        "open('tests/test_ops.py', 'w').write('')\n"
+        "open('stray.txt', 'w').write('x')\n"
+        "print(subprocess.run(['id', '-u'], capture_output=True, text=True).stdout)\n"
+        "socket.create_connection(('1.1.1.1', 443), 5)\n"
+    )
+    result = tools("run_python", code=code)
+    assert "Network is unreachable" in result.output and "were undone" in result.output
+    assert "a + b" in box.read_file("/testbed/calc/ops.py").decode()
+    assert "def test_add" in box.read_file("/testbed/tests/test_ops.py").decode()
+    assert sh(box, "test -e stray.txt").exit_code != 0
+
+
+def test_script_timeout_still_undoes_changes(box: DockerSandbox, box_task: Task) -> None:
+    tools = Tools(box, box_task, limits=Limits(tool_timeout_s=3))  # type: ignore[arg-type]
+    code = "import time\nopen('stray.txt', 'w').write('x')\ntime.sleep(30)"
+    result = tools("run_python", code=code)
+    assert result.output.startswith("timed out") and "were undone" in result.output
+    assert sh(box, "test -e stray.txt").exit_code != 0

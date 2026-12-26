@@ -3,7 +3,14 @@
 import hashlib
 from pathlib import Path
 
+from repopilot.tools.selectors import hint_for
+
 NUDGE = "Use a tool, or call finish."
+REPEATED = (
+    "not run again: this is the same call as the one before it, and nothing has changed since. "
+    "Do something different, or call finish if your change is complete. "
+    "Repeating it will end the run."
+)
 
 
 def _read(path: Path) -> str:
@@ -16,6 +23,10 @@ def system_prompt(system_file: Path, workdir: str) -> str:
 
 def task_statement(problem_statement: str) -> str:
     return f"Issue to resolve:\n\n<issue>\n{problem_statement}\n</issue>"
+
+
+def test_names(test_command: list[str]) -> str:
+    return f"For run_tests, {hint_for(test_command)}."
 
 
 def plan_request(system_file: Path) -> str:

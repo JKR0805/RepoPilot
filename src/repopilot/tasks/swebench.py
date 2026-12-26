@@ -43,6 +43,8 @@ def test_command_for(row: Mapping[str, Any]) -> list[str]:
     for runner in RUNNERS:
         prefix = shlex.split(runner)
         if tokens[: len(prefix)] == prefix:
+            # the harness only needs pass or fail; the agent needs to see why a test failed
+            prefix = ["--tb=short" if t == "--tb=no" else t for t in prefix]
             # an assignment is shell syntax; `env` gives it the same meaning in argv form
             return ["env", *prefix] if "=" in prefix[0] else prefix
     # deliberately not echoing the command: it names gold test files

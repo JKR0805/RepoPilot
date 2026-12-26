@@ -37,11 +37,16 @@ TOOL_SPECS: list[dict[str, Any]] = [
     ),
     _tool(
         "search_text",
-        "Search file contents. Returns file:line:text. Literal match unless fixed is false.",
+        "Search file contents. Returns file:line:text. The pattern is matched as literal text, "
+        "then as a regular expression if that finds nothing. Set fixed to false to skip the first.",
         {
             "pattern": {"type": "string", "minLength": 1, "maxLength": 200},
             "path": {"type": "string", "default": "."},
             "fixed": {"type": "boolean", "default": True},
+            "include": {
+                "type": "string",
+                "description": "Only search files with a name like this, for example *.py",
+            },
         },
         ["pattern"],
     ),
@@ -70,10 +75,18 @@ TOOL_SPECS: list[dict[str, Any]] = [
     ),
     _tool(
         "run_tests",
-        "Run the repository's test command, optionally narrowed by test selectors. "
-        "Selectors cannot start with '-'.",
-        {"selectors": {"type": "array", "items": _STR, "maxItems": 10, "default": []}},
-        [],
+        "Run the tests you name with the repository's test command. Name the few that matter; "
+        "the whole suite is refused. The task message says how tests are named here.",
+        {"selectors": {"type": "array", "items": _STR, "minItems": 1, "maxItems": 10}},
+        ["selectors"],
+    ),
+    _tool(
+        "run_python",
+        "Run a short Python script in the repository's environment, for example to reproduce the "
+        "issue. Print what you want to see. Changes it makes to repository files are undone; use "
+        "apply_edit to change the code.",
+        {"code": {"type": "string", "minLength": 1, "maxLength": 20000}},
+        ["code"],
     ),
     _tool("show_diff", "Show the diff of your changes so far.", {}, []),
     _tool(

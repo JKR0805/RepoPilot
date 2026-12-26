@@ -71,6 +71,7 @@ def setup(state: GraphState, deps: Deps) -> Update:
     conv = Conversation()
     conv.add_system(system)
     statement = prompts.task_statement(deps.task.problem_statement)
+    statement += "\n\n" + prompts.test_names(deps.task.test_command)
     if deps.config.use_plan:
         statement += "\n\n" + prompts.plan_request(system_file)
     conv.add_user(statement)
@@ -171,6 +172,17 @@ def execute_tools(state: GraphState, deps: Deps) -> Update:
                 ToolResult(call_id=call.call_id, ok=False, output="stopped: repeated call")
             )
             continue
+        if call.tool != "finish" and run_length > 1:
+            # nothing ran in between, so the answer would be the same
+            result = ToolResult(
+                call_id=call.call_id,
+                ok=False,
+                output=prompts.REPEATED,
+                rejected_reason="repeated_call",
+            )
+            deps.trace.emit("tool_result", phase, result.model_dump())
+            conv.add_tool_result(result)
+            continue
         try:
             result = deps.registry.execute(call, state["base_tree"], sorted(edited))
             deps.trace.emit("tool_result", phase, result.model_dump())
@@ -201,6 +213,10 @@ def execute_tools(state: GraphState, deps: Deps) -> Update:
             deps.trace.emit("state_change", next_phase, {"from": phase, "to": next_phase})
             phase = next_phase
 
+    notice = deps.budget.notice(deps.trace.totals)
+    if notice and not update.get("finish_requested"):
+        conv.append_note(notice)
+        deps.trace.emit("notice", phase, {"text": notice})
     update.update(
         messages=conv.messages,
         phase=phase,
@@ -221,7 +237,7 @@ def review(state: GraphState, deps: Deps) -> Update:
     flags = checks.run(patch, set(state["files_read"]), deps.sandbox, deps.task)
     deps.trace.emit("review", state["phase"], {"flags": flags})
     update: Update = {"review_done": True, "review_flags": flags}
-    if flags:
+    if flags and not deps.budget.nearly_spent(deps.trace.totals):
         conv = Conversation(state["messages"])
         conv.add_user(prompts.revise_request(Path(deps.config.system_prompt_file), flags))
         update.update(messages=conv.messages, finish_requested=False)

@@ -9,7 +9,8 @@ SWE-bench harness. See [docs/PLAN.md](docs/PLAN.md) for why and [docs/BUILD_SPEC
 The mini-swe-agent baseline resolved 31, the tools-only agent 22 and the plan-and-review agent 15.
 Three repeats of ten of the tasks gave mostly the same outcomes. This is a sample, not a
 leaderboard result. See [docs/results.md](docs/results.md), [docs/failures.md](docs/failures.md) for
-why runs failed, and [docs/pilot.md](docs/pilot.md) for the earlier trials.
+why runs failed, and [docs/pilot.md](docs/pilot.md) for the earlier trials. The tools have since been
+changed (version 2, decision 20 in [docs/decisions.md](docs/decisions.md)); it has no results yet.
 
 ## Set up (WSL2 Ubuntu, Docker Desktop running with WSL integration)
 
@@ -21,6 +22,8 @@ uv run pytest && uv run ruff check src tests && uv run mypy
 ```
 
 ## Before the first model run
+
+The agent can run Python scripts (`run_python`) as well as tests, so the container is what contains it.
 
 1. Put the model ID in `configs/b1_tools.yaml` and `configs/b2_plan_review.yaml`.
 2. Add its price, with source and date, to `configs/prices.yaml`.

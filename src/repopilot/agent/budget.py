@@ -8,6 +8,19 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from repopilot.errors import ConfigError
 from repopilot.schema import Limits, TerminalState, Totals, Usage
 
+NOTICE_STEPS = 10
+NOTICE_SECONDS = 300
+LAST_STEPS = 3
+LAST_SECONDS = 120
+NOTICE_TOKENS = 0.1
+FINISH_NOW = (
+    "If your change is in place, call finish now: a run that does not finish scores nothing"
+)
+FINISH_NEXT = (
+    "Make no more checks. If you have changed the code, your next call must be finish: "
+    "otherwise the change is lost"
+)
+
 
 class Price(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -40,6 +53,33 @@ class Budget:
             + usage.cached_tokens * p.cached_input_per_mtok
             + usage.output_tokens * p.output_per_mtok
         ) / 1_000_000
+
+    def notice(self, totals: Totals) -> str:
+        """What to tell the model when little is left; empty while there is enough."""
+        steps, seconds, tokens = self._left(totals)
+        left = []
+        if steps <= NOTICE_STEPS:
+            left.append(f"{steps} steps")
+        if seconds <= NOTICE_SECONDS:
+            left.append(f"{max(int(seconds // 60), 0)} minutes")
+        if tokens <= self.limits.max_input_tokens * NOTICE_TOKENS:
+            left.append(f"{max(tokens, 0)} input tokens")
+        last = steps <= LAST_STEPS or seconds <= LAST_SECONDS
+        advice = FINISH_NEXT if last else FINISH_NOW
+        return f"[about {' and '.join(left)} left. {advice}]" if left else ""
+
+    def nearly_spent(self, totals: Totals) -> bool:
+        """Too little is left to act on a review."""
+        steps, seconds, _ = self._left(totals)
+        return steps < 3 or seconds < 60
+
+    def _left(self, totals: Totals) -> tuple[int, float, int]:
+        limits = self.limits
+        return (
+            limits.max_steps - totals.steps,
+            limits.max_wall_s - totals.wall_s,
+            limits.max_input_tokens - totals.input_tokens,
+        )
 
     def check(self, totals: Totals) -> TerminalState | None:
         limits = self.limits

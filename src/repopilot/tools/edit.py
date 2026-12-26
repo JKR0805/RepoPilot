@@ -5,12 +5,14 @@ from repopilot.tools.context import Outcome, ToolContext
 from repopilot.tools.fs import MAX_FILE_BYTES, read_bytes
 from repopilot.tools.guards import is_test_path
 
+TRY_INSTEAD = "to try something out, pass a script to run_python instead of creating a file"
+
 
 def apply_edit(ctx: ToolContext, path: str, old: str, new: str) -> Outcome:
     target = ctx.resolve(path)
     rel = ctx.relative(target)
     if ctx.config.strict_tests and is_test_path(rel):
-        raise GuardError("test_file_edit_blocked", rel)
+        raise GuardError("test_file_edit_blocked", f"{rel}; {TRY_INSTEAD}")
     # writing through a symlink would change a file that the patch does not list
     real = ctx.run(["realpath", "-m", "--", target, ctx.task.workdir]).out.splitlines()
     if len(real) != 2 or real[0] != f"{real[1]}/{rel}":

@@ -81,3 +81,38 @@ the docker command line) and the same tests failed by name, so the failures come
 the missing network, not from the B1/B2 container. In requests the image's `httpbin` fixture is
 broken and two tests need a connection; the other causes were not looked into.
 This checks one file per task, so it narrows decision 11 but does not close it.
+
+## Version 2 of the tools (after the 50-task comparison)
+
+20. The tools, prompts and limits changed after the failures in [failures.md](failures.md) were
+    read. Version 1 is the code at commit `b0efa4a`; results of the two versions are not mixed.
+    The version 2 configs are `configs/nvidia_super_b1_v2.yaml` and `nvidia_super_b2_v2.yaml`.
+    Every change is in the shared loop and tools, so B1 and B2 still differ only in the plan and
+    the review. The changes were chosen after seeing the 50 tasks, so version 2 has to be measured
+    on tasks that were not used here.
+
+    - **`run_python` is new.** It runs a short script in the task's container, in the repository,
+      with the tool timeout. A Python script can start processes, so this gives the model much of
+      what a shell would, and BUILD_SPEC's "never a general shell" now holds only in the sense
+      that no command string is built from model input. What contains the script is the container
+      (no network, no mounts, no capabilities), as it already was for the tests that execute code
+      the model edited. The workspace is recorded before each script and put back after it, so a
+      script cannot change the patch or get round the edit rules. Files that git ignores are not
+      put back.
+    - **`run_tests` needs test names.** The whole suite is refused. Names are turned into the form
+      the runner takes: labels for Django, files plus `-k` for sympy, paths for pytest. The first
+      message and every refusal say what the form is. The test timeout is 300 seconds, not 600: the
+      slowest named test run in the comparison took 73.
+    - **A run of zero tests is reported as "NO TESTS RAN".** Sympy's runner exits with 0 when a name
+      matches nothing. In version 1, 27 of 43 named sympy test runs ran no test and looked like
+      passes to the model.
+    - **The agent sees astropy tracebacks.** The harness command there has `--tb=no`; the agent's
+      copy uses `--tb=short`.
+    - **The model is told when little is left:** 10 steps, 5 minutes or a tenth of the input tokens,
+      and more bluntly at 3 steps or 2 minutes. Each notice is in the trace.
+      It is not submitted for: decision 17 stands, because B0 has no such rule either. A review
+      with fewer than 3 steps or 1 minute left records its flags but does not reopen the run.
+    - **The same call twice in a row is not run again.** The model gets a warning instead, and the
+      fourth ends the run (it was the third).
+    - **`search_text` tries the pattern as a regular expression** when the literal text is not found,
+      and takes an `include` file-name pattern, an argument the model kept sending.

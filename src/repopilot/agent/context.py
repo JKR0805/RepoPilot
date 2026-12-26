@@ -38,6 +38,11 @@ class Conversation:
             {"role": "tool", "tool_call_id": result.call_id, "content": result.output}
         )
 
+    def append_note(self, note: str) -> None:
+        """Add a line to the last tool result, which is where the model looks next."""
+        last = self.messages[-1]
+        self.messages[-1] = {**last, "content": f"{last['content']}\n{note}"}
+
     def compact(self, keep_recent: int) -> None:
         results = [i for i, m in enumerate(self.messages) if m["role"] == "tool"]
         for i in results[: max(len(results) - keep_recent, 0)]:

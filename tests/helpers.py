@@ -147,7 +147,7 @@ class ScriptedModel:
 HAPPY = [
     turn("read_range", path="calc/ops.py"),
     turn("apply_edit", path="calc/ops.py", old="a - b", new="a + b"),
-    turn("run_tests"),
+    turn("run_tests", selectors=["tests"]),
     turn("finish", summary="fixed"),
 ]
 

@@ -151,7 +151,7 @@ def test_forced_kill(
 def test_test_file_edit_survives_crash(task: Task, sandbox: LocalSandbox, tmp_path: Path) -> None:
     turns = [
         turn("apply_edit", path="tests/test_ops.py", old="== 5", new="== -1"),
-        turn("run_tests"),
+        turn("run_tests", selectors=["tests"]),
         turn("finish", summary="x"),
     ]
     config = make_config(strict_tests=False)

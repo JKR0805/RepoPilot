@@ -45,6 +45,10 @@ def script(command: str) -> str:
             shlex.split("./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1"),
         ),
         (
+            "pytest -rA -vv -o console_output_style=classic --tb=no gold.py",
+            shlex.split("pytest -rA -vv -o console_output_style=classic --tb=short"),
+        ),
+        (
             "PYTHONWARNINGS='ignore::UserWarning,ignore::SyntaxWarning' bin/test -C --verbose g.py",
             [
                 "env",

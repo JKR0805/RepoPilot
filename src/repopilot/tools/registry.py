@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from repopilot.errors import GuardError
 from repopilot.sandbox.base import Sandbox
 from repopilot.schema import AgentConfig, Task, ToolCall, ToolResult
-from repopilot.tools import diff, edit, fs, search, tests
+from repopilot.tools import diff, edit, fs, script, search, tests
 from repopilot.tools.context import Outcome, ToolContext
 from repopilot.tools.guards import truncate
 
@@ -27,6 +27,8 @@ class _SearchText(_Args):
     pattern: str = Field(min_length=1, max_length=200)
     path: str = "."
     fixed: bool = True
+    # grep matches this against the file name, so a pattern with a slash would match nothing
+    include: str | None = Field(None, pattern=r"^[^/\x00]{1,100}$")
 
 
 class _FindSymbol(_Args):
@@ -57,6 +59,10 @@ class _RunTests(_Args):
         return value
 
 
+class _RunPython(_Args):
+    code: str = Field(min_length=1, max_length=20_000)
+
+
 class _NoArgs(_Args):
     pass
 
@@ -69,11 +75,15 @@ _Handler = Callable[[ToolContext, Any, list[str]], Outcome]
 
 _TOOLS: dict[str, tuple[type[_Args], _Handler]] = {
     "list_files": (_ListFiles, lambda c, a, e: fs.list_files(c, a.path, a.depth)),
-    "search_text": (_SearchText, lambda c, a, e: search.search_text(c, a.pattern, a.path, a.fixed)),
+    "search_text": (
+        _SearchText,
+        lambda c, a, e: search.search_text(c, a.pattern, a.path, a.fixed, a.include),
+    ),
     "find_symbol": (_FindSymbol, lambda c, a, e: search.find_symbol(c, a.name)),
     "read_range": (_ReadRange, lambda c, a, e: fs.read_range(c, a.path, a.start, a.end)),
     "apply_edit": (_ApplyEdit, lambda c, a, e: edit.apply_edit(c, a.path, a.old, a.new)),
     "run_tests": (_RunTests, lambda c, a, e: tests.run_tests(c, a.selectors)),
+    "run_python": (_RunPython, lambda c, a, e: script.run_python(c, a.code)),
     "show_diff": (_NoArgs, lambda c, a, e: diff.show_diff(c, e)),
     "finish": (_Finish, lambda c, a, e: Outcome("ok")),
 }

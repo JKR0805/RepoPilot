@@ -26,6 +26,7 @@ TraceKind = Literal[
     "checkpoint",
     "review",
     "limit_hit",
+    "notice",
     "error",
     "resume",
     "approval",

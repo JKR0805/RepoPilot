@@ -14,9 +14,23 @@ def test_dash_pattern_is_not_an_option(tools: Tools, repo: Path) -> None:
 
 
 def test_no_matches(tools: Tools) -> None:
-    literal = tools("search_text", pattern="zzz_absent").output
-    assert literal.startswith("[no matches]") and "literal text" in literal
+    assert tools("search_text", pattern="zzz_absent").output == "[no matches]"
+    assert tools("search_text", pattern="zzz.*absent").output == "[no matches]"
+    assert tools("search_text", pattern="zzz(").output == "[no matches]"
     assert tools("search_text", pattern="zzz_absent", fixed=False).output == "[no matches]"
+
+
+def test_literal_first_then_regular_expression(tools: Tools) -> None:
+    literal = tools("search_text", pattern="def add(a, b)").output
+    assert literal.startswith("calc/ops.py:1:")
+    retried = tools("search_text", pattern="def.*add|zzz").output
+    assert retried.startswith("[no literal match") and "calc/ops.py:1:def add" in retried
+
+
+def test_include_limits_the_files(tools: Tools) -> None:
+    assert tools("search_text", pattern="add", include="ops.py").output.startswith("calc/ops.py")
+    assert tools("search_text", pattern="add", include="*.txt").output == "[no matches]"
+    assert not tools("search_text", pattern="add", include="a/*.py").ok
 
 
 def test_find_symbol(tools: Tools) -> None:
