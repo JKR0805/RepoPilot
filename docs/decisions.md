@@ -116,3 +116,26 @@ This checks one file per task, so it narrows decision 11 but does not close it.
       fourth ends the run (it was the third).
     - **`search_text` tries the pattern as a regular expression** when the literal text is not found,
       and takes an `include` file-name pattern, an argument the model kept sending.
+
+## The second 50 tasks (written before any model ran on them)
+
+21. `instances/verified_sample50b_seed20261226.txt` is the second sample, drawn by
+    `scripts/draw_second_sample.py` with the same stratified method from the 450 Verified tasks that
+    no earlier list used. It is not redrawn, and the exclusion rule of decision 19 applies.
+    Version 2 is frozen at commit `e26f011`; version 1 runs from a separate checkout of `b0efa4a`.
+
+    - **Runs.** Each task is run once with B0 and with both versions of B1 and B2, 250 runs, with the
+      model, step limit and wall-time limit of the first comparison. The five follow each other on a
+      task and their order rotates from task to task. Tasks are taken in a shuffled order (seed
+      20261226), so a comparison that stops early covers a random part of the sample.
+    - **Main question: did the changes help?** Version 2 against version 1, for B1 and for B2: tasks
+      resolved, exact McNemar test on the pairs, Holm correction over the two.
+    - **Secondary:** B0 against B1 and B2 of version 2, and B1 against B2 of version 2, with a Holm
+      correction over the three. Also the terminal states, and how many changes left by unfinished
+      runs resolve the task; those never count in the scores.
+    - **Stopping and missing runs.** It stops early only for time or machine reasons, never because of
+      interim scores. A run lost to a machine or service fault is run again. If a configuration still
+      cannot finish a task, that task leaves the pairs with that configuration, and this is reported.
+    - **What it can show.** With 50 tasks only a large difference is detectable. A result that is not
+      significant is reported as undecided, not as "no effect". All five configurations are reported
+      whatever they show, and nothing is changed in version 2 while they run.
