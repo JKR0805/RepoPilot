@@ -1,6 +1,7 @@
 # Results: 50-instance sample
 
-**This is a 50-instance sample with one run per task. It is not a SWE-bench leaderboard result.**
+**This is a 50-instance sample with one run per task, plus repeats of ten tasks. It is not a
+SWE-bench leaderboard result.**
 
 ## Setup
 
@@ -40,7 +41,7 @@ Paired comparisons on the same 50 tasks (McNemar):
 - **B0 did better than B2.** That difference is clear.
 - **B0 against B1 is borderline.** 0.049 does not survive a correction for three comparisons.
 - **B1 against B2 is not established.** These data do not show that planning and review hurt.
-- There are no repeated runs yet, so the run-to-run variation is unknown.
+- These are single runs. Ten of the tasks were repeated, see [Repeats](#repeats).
 
 ## What was behind the unfinished runs
 
@@ -63,6 +64,68 @@ The losses are not concentrated in Django (5 of the 13 and 5 of the 16, where Dj
 50 tasks), so the naming fault alone does not explain the gap. Whether fixing any of these would
 close it has not been tested. A changed tool is a new configuration, and its results on these 50
 tasks would be tuned after seeing them.
+
+Each unresolved run is labelled in [failures.md](failures.md).
+
+## Repeats
+
+Ten of the 50 tasks were run three more times in each configuration, 90 runs, on 2026-12-25 and 26
+with the same code, prompts and limits. The list is
+`instances/verified_repeat10_seed20261224.txt`, drawn from the 50 with the same seed and stratified
+by difficulty. No run was lost to a model or container error. One was cut off by a laptop restart
+before it had a result, and was started again from scratch.
+
+Resolved, out of 10:
+
+| | Main run | Pass 1 | Pass 2 | Pass 3 |
+|---|---|---|---|---|
+| B0 baseline | 5 | 6 | 4 | 6 |
+| B1 tools only | 6 | 5 | 5 | 5 |
+| B2 plan and review | 5 | 5 | 5 | 5 |
+
+Repeats resolved for each task, with the main run in brackets:
+
+| Task | B0 | B1 | B2 |
+|---|---|---|---|
+| django__django-11099 | 3/3 (yes) | 3/3 (yes) | 3/3 (yes) |
+| django__django-12325 | 0/3 (no) | 0/3 (no) | 0/3 (no) |
+| django__django-14855 | 3/3 (yes) | 3/3 (yes) | 3/3 (yes) |
+| django__django-16116 | 2/3 (yes) | 3/3 (yes) | 3/3 (yes) |
+| matplotlib__matplotlib-23412 | 3/3 (yes) | 3/3 (yes) | 3/3 (yes) |
+| pydata__xarray-4687 | 0/3 (no) | 0/3 (no) | 0/3 (no) |
+| pydata__xarray-6599 | 0/3 (no) | 0/3 (no) | 0/3 (no) |
+| scikit-learn__scikit-learn-13124 | 2/3 (no) | 0/3 (yes) | 0/3 (no) |
+| sphinx-doc__sphinx-8269 | 3/3 (yes) | 3/3 (yes) | 3/3 (yes) |
+| sympy__sympy-22080 | 0/3 (no) | 0/3 (no) | 0/3 (no) |
+
+- **Outcomes were mostly stable.** Across the three passes, two of the 30 task and configuration
+  pairs changed outcome, both in B0. Counting the main run as well, B1 on scikit-learn-13124 is a
+  third: resolved there, then failed three times.
+- **This probably understates the variation.** Four of the ten tasks were resolved every time and
+  four never, in all three configurations. Tasks of middling difficulty probably vary more, and few were
+  drawn.
+- **The repeats do not confirm the ranking.** The three configurations are nearly level on these ten
+  tasks, in the main run too. The gap in the 50-task table still rests on one run per task.
+
+The repeats are not pooled into the table or the tests above.
+
+## Changes left by unfinished runs
+
+Unfinished runs score as empty patches (decision 17). In 21 of them, B1 or B2 had already changed a
+file that the official fix changes. Those changes were scored afterwards with the official harness:
+
+| | Changes scored | Resolve the task | Published score | Score with these counted |
+|---|---|---|---|---|
+| B1 tools only | 8 | 3 | 22/50 | 25/50 |
+| B2 plan and review | 13 | 7 | 15/50 | 22/50 |
+
+So in 10 runs the fix was there and was never submitted. This is a diagnostic and the published
+scores stand. The last column is not a fair comparison with B0's 31, because the baseline saves no
+change from an unfinished run, so its seven could not be checked.
+
+The B0 patch for matplotlib-20859, scored as unresolved because of one unrelated failing test,
+passed all three times it was scored again. That failure was probably a flaky test. The official
+score stays at 31.
 
 ## Limits of the comparison
 
@@ -129,4 +192,4 @@ tasks would be tuned after seeing them.
 
 ## Not done yet
 
-Three repeats of a 10-task subset, and checkpoint overhead per step.
+Checkpoint overhead per step.

@@ -7,8 +7,9 @@ SWE-bench harness. See [docs/PLAN.md](docs/PLAN.md) for why and [docs/BUILD_SPEC
 **Status:** the code is built and tested, and the three configurations have each run once on a
 50-task sample of SWE-bench Verified with one model (Nemotron 3.5 Super on NVIDIA's free API).
 The mini-swe-agent baseline resolved 31, the tools-only agent 22 and the plan-and-review agent 15.
-This is a sample, not a leaderboard result. See [docs/results.md](docs/results.md), and
-[docs/pilot.md](docs/pilot.md) for the earlier trials.
+Three repeats of ten of the tasks gave mostly the same outcomes. This is a sample, not a
+leaderboard result. See [docs/results.md](docs/results.md), [docs/failures.md](docs/failures.md) for
+why runs failed, and [docs/pilot.md](docs/pilot.md) for the earlier trials.
 
 ## Set up (WSL2 Ubuntu, Docker Desktop running with WSL integration)
 
