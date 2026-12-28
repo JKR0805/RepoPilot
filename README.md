@@ -9,8 +9,12 @@ SWE-bench harness. See [docs/PLAN.md](docs/PLAN.md) for why and [docs/BUILD_SPEC
 The mini-swe-agent baseline resolved 31, the tools-only agent 22 and the plan-and-review agent 15.
 Three repeats of ten of the tasks gave mostly the same outcomes. This is a sample, not a
 leaderboard result. See [docs/results.md](docs/results.md), [docs/failures.md](docs/failures.md) for
-why runs failed, and [docs/pilot.md](docs/pilot.md) for the earlier trials. The tools have since been
-changed (version 2, decision 20 in [docs/decisions.md](docs/decisions.md)); it has no results yet.
+why runs failed, and [docs/pilot.md](docs/pilot.md) for the earlier trials.
+
+The tools were then changed (version 2) and measured on 50 new tasks, of which 49 could be scored. The
+tools-only agent went from 15 to 24, a clear gain. The plan-and-review agent went from 15 to 20, which
+could be chance. The baseline resolved 28, so no version of RepoPilot has beaten it. See
+[docs/results_v2.md](docs/results_v2.md).
 
 ## Set up (WSL2 Ubuntu, Docker Desktop running with WSL integration)
 

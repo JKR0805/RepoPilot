@@ -139,3 +139,6 @@ This checks one file per task, so it narrows decision 11 but does not close it.
     - **What it can show.** With 50 tasks only a large difference is detectable. A result that is not
       significant is reported as undecided, not as "no effect". All five configurations are reported
       whatever they show, and nothing is changed in version 2 while they run.
+
+Done on 2026-12-27: 245 runs on 49 tasks. django-13344 is excluded, because its official fix failed
+scoring twice. Results are in [results_v2.md](results_v2.md).

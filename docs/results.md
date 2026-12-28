@@ -1,7 +1,8 @@
 # Results: 50-instance sample
 
 **This is a 50-instance sample with one run per task, plus repeats of ten tasks. It is not a
-SWE-bench leaderboard result.**
+SWE-bench leaderboard result.** The tools were changed afterwards; version 2 was measured on 50 new
+tasks in [results_v2.md](results_v2.md).
 
 ## Setup
 
