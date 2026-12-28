@@ -105,9 +105,18 @@ def check_limits(state: GraphState, deps: Deps) -> Update:
 def call_model(state: GraphState, deps: Deps) -> Update:
     conv = Conversation(state["messages"])
     conv.compact(deps.config.keep_recent_results)
-    deps.trace.emit("model_request", state["phase"], {"messages": len(conv.messages)})
+    request: dict[str, Any] = {"messages": len(conv.messages)}
+    must_call = None
+    # with no change there is nothing to submit, so such a run still ends at the limit
+    if (
+        deps.config.force_finish
+        and state["workspace_patch"]
+        and deps.budget.last_step(deps.trace.totals)
+    ):
+        must_call = request["must_call"] = "finish"
+    deps.trace.emit("model_request", state["phase"], request)
     try:
-        turn = deps.model.complete(conv.messages, TOOL_SPECS)
+        turn = deps.model.complete(conv.messages, TOOL_SPECS, must_call)
     except ModelError as exc:
         deps.trace.emit("error", state["phase"], {"error": "model", "detail": str(exc)})
         return {"terminal": "model_error"}

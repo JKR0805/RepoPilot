@@ -133,9 +133,18 @@ class ScriptedModel:
     def __init__(self, turns: list[ModelTurn]) -> None:
         self.turns = turns
         self.requests: list[list[dict[str, Any]]] = []
+        self.must_call: list[str | None] = []
 
-    def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ModelTurn:
+    def complete(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        must_call: str | None = None,
+    ) -> ModelTurn:
         self.requests.append([dict(m) for m in messages])
+        self.must_call.append(must_call)
+        if must_call:
+            return turn(must_call, summary="told to finish")
         done = sum(m["role"] == "assistant" for m in messages)
         if done >= len(self.turns):
             raise AssertionError("script exhausted")

@@ -194,3 +194,34 @@ scoring twice. Results are in [results_v2.md](results_v2.md).
     All three runs that stopped at 60 steps had changed the code and had been told in each of the last
     steps to call `finish`. They went on checking instead. In django-14999 the unsubmitted change is the
     same early return that version 3 submitted and that was resolved.
+
+## Version 5 of B1: a forced finish on the last step
+
+24. B1 version 5 (`configs/nvidia_super_b1_v5.yaml`) is version 3 with two changes. It keeps version 3's
+    prompt, because version 4's resolved no more tasks and used more steps and tokens.
+
+    - **`force_finish: true`.** If the run has changed the code, the model call on step 60 must be `finish`.
+      The default is false. A run with no change is not forced, so an empty patch is never submitted this
+      way. Runs that end on time, tokens or cost are not forced either.
+    - **The input-token limit is 4 million**, as in version 4.
+
+    How to force it was checked by sending the last request of the eight step-limited runs of versions 3
+    and 4 again. With only `finish` in the tool list, the model still called other tools in seven of the
+    eight. With `tool_choice` set to `finish` and the tool list unchanged, it called `finish` in all eight.
+
+    Decision 17 does not change: only submitted runs are scored. But a forced finish submits what would
+    have been an unfinished change, so it works much like scoring the leftover patch. mini-swe-agent has
+    no such rule. Any comparison with it has to say so.
+
+    The trial covers only the six used tasks on which version 3 or 4 ran out of steps. The unsubmitted
+    changes of those runs are scored too, as a diagnostic, to show how much a forced finish could recover.
+    Neither is a result.
+
+    **Outcome of the trial.** All six runs called `finish` on their own, between steps 43 and 53, so none
+    was forced. The rule has been exercised only in tests and in the repeated requests above. Three of the six
+    were resolved (django-14999, django-12125, sphinx-10449). That says nothing about the rule: they were new
+    attempts at tasks picked because an earlier run had failed.
+
+    Of the seven unsubmitted changes, three were correct: one of four from version 3 (sphinx-10449) and
+    two of three from version 4 (django-14999, django-12125). Had they been submitted, version 3 would
+    have resolved 12 of the 20 tasks and version 4 would have resolved 13, instead of 11 each.

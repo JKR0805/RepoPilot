@@ -38,3 +38,26 @@ def test_reasoning_is_read_when_the_provider_sends_it(extra: dict[str, Any], exp
         usage=SimpleNamespace(prompt_tokens=1, completion_tokens=1),
     )
     assert parse_response(response).reasoning == expected
+
+
+@pytest.mark.parametrize(
+    ("must_call", "expected"),
+    [(None, "auto"), ("finish", {"type": "function", "function": {"name": "finish"}})],
+)
+def test_a_required_call_is_sent_as_tool_choice(
+    monkeypatch: pytest.MonkeyPatch, must_call: str | None, expected: Any
+) -> None:
+    import litellm
+
+    sent: dict[str, Any] = {}
+
+    def answer(**kwargs: Any) -> Any:
+        sent.update(kwargs)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content="", tool_calls=None))],
+            usage=SimpleNamespace(prompt_tokens=1, completion_tokens=1),
+        )
+
+    monkeypatch.setattr(litellm, "completion", answer)
+    LiteLLMModel("provider/model").complete([], [], must_call)
+    assert sent["tool_choice"] == expected

@@ -68,6 +68,10 @@ class Budget:
         advice = FINISH_NEXT if last else FINISH_NOW
         return f"[about {' and '.join(left)} left. {advice}]" if left else ""
 
+    def last_step(self, totals: Totals) -> bool:
+        """The next model call is the last one the step limit allows."""
+        return self._left(totals)[0] == 1
+
     def nearly_spent(self, totals: Totals) -> bool:
         """Too little is left to act on a review."""
         steps, seconds, _ = self._left(totals)

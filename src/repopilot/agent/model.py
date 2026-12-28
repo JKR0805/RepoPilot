@@ -18,7 +18,10 @@ class Model(Protocol):
     model_id: str
 
     def complete(
-        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        must_call: str | None = None,
     ) -> ModelTurn: ...
 
 
@@ -67,19 +70,27 @@ class LiteLLMModel:
         self.model_id = model_id
         self._sleep = sleep
 
-    def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ModelTurn:
+    def complete(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        must_call: str | None = None,
+    ) -> ModelTurn:
         # stop litellm fetching its cost map at import: our prices come from configs/
         os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
         import litellm
 
         litellm.telemetry = False
+        choice: Any = "auto"
+        if must_call:
+            choice = {"type": "function", "function": {"name": must_call}}
         for attempt in range(len(BACKOFF_S) + 1):
             try:
                 response = litellm.completion(
                     model=self.model_id,
                     messages=messages,
                     tools=tools,
-                    tool_choice="auto",
+                    tool_choice=choice,
                     timeout=REQUEST_TIMEOUT_S,
                     num_retries=0,
                 )

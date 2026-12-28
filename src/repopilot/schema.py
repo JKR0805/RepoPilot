@@ -137,6 +137,8 @@ class AgentConfig(_Model):
     keep_recent_results: int | None = Field(12, ge=0)
     # send the model its own earlier reasoning back
     keep_reasoning: bool = False
+    # on the last step, make the model call finish if it has changed the code
+    force_finish: bool = False
     require_approval: bool = False
 
 

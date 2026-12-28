@@ -65,6 +65,27 @@ def test_step_limit_keeps_partial_patch(run: Any) -> None:
     assert "+    return a + b" in summary.patch
 
 
+def test_last_step_can_be_forced_to_finish(run: Any, tmp_path: Path) -> None:
+    limits = Limits(max_steps=3)
+    summary, model = run(HAPPY, limits=limits, force_finish=True)
+    assert (summary.terminal_state, summary.totals.steps) == ("submitted", 3)
+    assert "+    return a + b" in summary.patch
+    assert model.must_call == [None, None, "finish"]
+    sent = [e.payload for e in events(tmp_path) if e.kind == "model_request"]
+    assert ["must_call" in p for p in sent] == [False, False, True]
+
+
+def test_finish_is_not_forced_without_a_change(run: Any) -> None:
+    looking = [turn("search_text", pattern=f"p{i}") for i in range(3)]
+    summary, model = run(looking, limits=Limits(max_steps=3), force_finish=True)
+    assert summary.terminal_state == "step_limit" and model.must_call == [None] * 3
+
+
+def test_finish_is_not_forced_by_default(run: Any) -> None:
+    summary, model = run(HAPPY, limits=Limits(max_steps=3))
+    assert summary.terminal_state == "step_limit" and model.must_call == [None] * 3
+
+
 def test_cost_limit(run: Any) -> None:
     summary, _ = run(HAPPY, limits=Limits(max_cost_usd=0.001))
     assert (summary.terminal_state, summary.totals.steps) == ("cost_limit", 1)
@@ -117,7 +138,7 @@ def test_model_error(run: Any, sandbox: LocalSandbox, task: Task, tmp_path: Path
     class Broken:
         model_id = "broken"
 
-        def complete(self, messages: Any, tools: Any) -> ModelTurn:
+        def complete(self, messages: Any, tools: Any, must_call: Any = None) -> ModelTurn:
             raise ModelError("nope")
 
     summary = run_task(task, make_config(), Broken(), sandbox, tmp_path / "b", PRICE)
@@ -254,3 +275,13 @@ def test_version_4_changes_only_the_prompt_and_the_token_limit() -> None:
     }
     prompt = (ROOT / new["system_prompt_file"]).read_text()
     assert f"You have {new['limits']['max_steps']} steps." in prompt
+
+
+def test_version_5_is_version_3_with_a_forced_finish_and_the_token_limit() -> None:
+    old, new = load_version("v3"), load_version("v5")
+    limits = differences(old.pop("limits"), new["limits"])
+    assert limits == {"max_input_tokens": (2_000_000, 4_000_000)}
+    assert differences(old, new) == {
+        "name": ("b1-v3-nemotron-super", "b1-v5-nemotron-super"),
+        "force_finish": (False, True),
+    }
