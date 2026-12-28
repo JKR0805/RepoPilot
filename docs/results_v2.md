@@ -91,8 +91,8 @@ tasks instead of 9 for B1, and by 2 instead of 5 for B2. The baseline saves no c
 unfinished run, so its five could not be checked.
 
 What is left in version 2 is patches that were submitted but do not resolve the task (13 of 37 for B1,
-18 of 38 for B2) and runs that reach the step limit (12 and 11). Their causes have not been labelled
-yet.
+18 of 38 for B2) and runs that reach the step limit (12 and 11). Each is labelled in
+[failures_v2.md](failures_v2.md).
 
 ## Interruptions and limits
 
