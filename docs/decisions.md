@@ -159,4 +159,38 @@ scoring twice. Results are in [results_v2.md](results_v2.md).
       baseline, with full history, used at most 1.2 million in a run of the second comparison.
 
     The change was chosen after reading both 50-task samples, so it has to be measured on tasks that
-    neither used. No model has run with it.
+    neither used. It has only had the development trial described in decision 23.
+
+## Version 4 of B1: a new prompt and a higher token limit
+
+23. B1 version 4 (`configs/nvidia_super_b1_v4.yaml`) differs from version 3 in two things. They were chosen
+    after a trial of version 3 on 20 tasks that had been used before. That trial is for development and
+    is not a result.
+
+    - **A new prompt** (`prompts/system_b1_v4.md`). It gives the number of steps, asks for a script that
+      reproduces the issue, a first edit by about step 30, and a check of edge cases and parallel code
+      before finishing. The baseline's prompt also asks for a reproduction and edge cases.
+    - **The input-token limit is 4 million, not 2 million.** With the full history one trial run used 1.81
+      million. The baseline has no such limit.
+
+    The two are tried together on the same 20 tasks, so that trial cannot show which of them matters.
+    Any claim needs tasks that were not used.
+
+    **Outcome of the trial.** One run per task, on 20 used tasks picked to include ones version 2 missed:
+
+    | | Baseline | B1 v2 | B1 v3 | B1 v4 |
+    |---|---|---|---|---|
+    | Resolved | 12 | 8 | 11 | 11 |
+    | Stopped at 60 steps | 2 | 7 | 5 | 3 |
+    | Total steps | 761 | 834 | 710 | 799 |
+    | Input tokens (millions) | 11.1 | 8.4 | 15.2 | 19.8 |
+
+    Version 4 gained two tasks over version 3 and lost two, so the trial shows no gain in resolved
+    tasks. The first edit did not come earlier. In version 4 the median step was 17 and four runs made it
+    after step 30. In version 3 the median was 16.5, with two runs after step 30 and one that never edited.
+    The model did run more scripts: 176 calls to `run_python`, against 109. Two runs used more than 2
+    million input tokens; neither was resolved.
+
+    All three runs that stopped at 60 steps had changed the code and had been told in each of the last
+    steps to call `finish`. They went on checking instead. In django-14999 the unsubmitted change is the
+    same early return that version 3 submitted and that was resolved.

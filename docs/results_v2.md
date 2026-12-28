@@ -119,8 +119,8 @@ Found on 2026-12-28 by reading the code and the traces after the scores were kno
   repeat, so this fits the explanation but does not prove it.
 
 So the comparison with B0 is not only fixed tools against a shell. How much of the gap this explains has
-not been measured. Version 3 of B1 changes only this (decision 22 in [decisions.md](decisions.md)), and no
-model has run with it.
+not been measured. Version 3 of B1 changes only this (decision 22 in [decisions.md](decisions.md)). It
+has only had a development trial on tasks used before (decision 23), which is not a result.
 
 **B2 hardly tested planning and review.** In version 2 the plan request got no visible text in the first
 turn in 47 of 49 runs, and the review raised no flag in any of the 38 runs that finished. B2 was close to

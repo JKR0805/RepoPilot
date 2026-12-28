@@ -227,15 +227,30 @@ def test_full_history_reaches_the_model_and_the_checkpoint(run: Any, tmp_path: P
     assert [m["reasoning_content"] for m in stored] == [f"thought {i} ?" for i in range(4)]
 
 
-def test_version_3_changes_only_the_history() -> None:
-    def load(version: str) -> dict[str, Any]:
-        text = (ROOT / "configs" / f"nvidia_super_b1_{version}.yaml").read_text()
-        return AgentConfig.model_validate(yaml.safe_load(text)).model_dump()
+def load_version(version: str) -> dict[str, Any]:
+    text = (ROOT / "configs" / f"nvidia_super_b1_{version}.yaml").read_text()
+    return AgentConfig.model_validate(yaml.safe_load(text)).model_dump()
 
-    old, new = load("v2"), load("v3")
-    changed = {k: (old[k], new[k]) for k in old if old[k] != new[k]}
-    assert changed == {
+
+def differences(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    return {k: (old[k], new[k]) for k in old if old[k] != new[k]}
+
+
+def test_version_3_changes_only_the_history() -> None:
+    assert differences(load_version("v2"), load_version("v3")) == {
         "name": ("b1-v2-nemotron-super", "b1-v3-nemotron-super"),
         "keep_recent_results": (12, None),
         "keep_reasoning": (False, True),
     }
+
+
+def test_version_4_changes_only_the_prompt_and_the_token_limit() -> None:
+    old, new = load_version("v3"), load_version("v4")
+    limits = differences(old.pop("limits"), new["limits"])
+    assert limits == {"max_input_tokens": (2_000_000, 4_000_000)}
+    assert differences(old, new) == {
+        "name": ("b1-v3-nemotron-super", "b1-v4-nemotron-super"),
+        "system_prompt_file": ("prompts/system_b1.md", "prompts/system_b1_v4.md"),
+    }
+    prompt = (ROOT / new["system_prompt_file"]).read_text()
+    assert f"You have {new['limits']['max_steps']} steps." in prompt
