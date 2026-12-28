@@ -83,6 +83,7 @@ class Usage(_Model):
 
 class ModelTurn(_Model):
     text: str
+    reasoning: str = ""
     tool_calls: list[ToolCall]
     usage: Usage
 
@@ -132,7 +133,10 @@ class AgentConfig(_Model):
     limits: Limits = Field(default_factory=Limits)
     prices_file: str
     max_tool_output_chars: int = 8000
-    keep_recent_results: int = 12
+    # older tool results are blanked; None keeps them all
+    keep_recent_results: int | None = Field(12, ge=0)
+    # send the model its own earlier reasoning back
+    keep_reasoning: bool = False
     require_approval: bool = False
 
 

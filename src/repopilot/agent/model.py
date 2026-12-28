@@ -52,6 +52,7 @@ def parse_response(response: Any) -> ModelTurn:
     cached = getattr(details, "cached_tokens", None) or 0
     return ModelTurn(
         text=message.content or "",
+        reasoning=getattr(message, "reasoning_content", None) or "",
         tool_calls=calls,
         usage=Usage(
             input_tokens=usage.prompt_tokens or 0,

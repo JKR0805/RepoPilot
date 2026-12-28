@@ -112,15 +112,25 @@ def call_model(state: GraphState, deps: Deps) -> Update:
         deps.trace.emit("error", state["phase"], {"error": "model", "detail": str(exc)})
         return {"terminal": "model_error"}
     calls = [ToolCall.model_validate(_clean(c.model_dump())) for c in turn.tool_calls]
-    turn = turn.model_copy(update={"text": _clean(turn.text), "tool_calls": calls})
+    turn = turn.model_copy(
+        update={
+            "text": _clean(turn.text),
+            "reasoning": _clean(turn.reasoning),
+            "tool_calls": calls,
+        }
+    )
     # billed before the node returns, so a crash from here on still counts the call
     deps.trace.record_model_response(
         turn.usage,
         deps.budget.cost(turn.usage),
         state["phase"],
-        {"text": turn.text, "tool_calls": [c.model_dump() for c in calls]},
+        {
+            "text": turn.text,
+            "reasoning": turn.reasoning,
+            "tool_calls": [c.model_dump() for c in calls],
+        },
     )
-    conv.add_assistant(turn)
+    conv.add_assistant(turn, deps.config.keep_reasoning)
     if calls:
         return {"messages": conv.messages, "pending_calls": [c.model_dump() for c in calls]}
     nudges = state["nudges"] + 1

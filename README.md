@@ -16,6 +16,10 @@ tools-only agent went from 15 to 24, a clear gain. The plan-and-review agent wen
 could be chance. The baseline resolved 28, so no version of RepoPilot has beaten it. See
 [docs/results_v2.md](docs/results_v2.md).
 
+Afterwards it turned out that RepoPilot had been dropping the model's earlier reasoning and older tool
+results, which the baseline keeps. Version 3 of the tools-only agent keeps both. It has not been run with
+a model yet.
+
 ## Set up (WSL2 Ubuntu, Docker Desktop running with WSL integration)
 
 ```bash

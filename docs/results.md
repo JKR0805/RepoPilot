@@ -133,6 +133,14 @@ score stays at 31.
 - The baseline differs in more than the tools: one command timeout against separate tool and test
   timeouts, no input-token or repeated-call limit, and a container that keeps its capabilities
   (see `scripts/run_baseline.md`).
+- **B1 and B2 saw less of their own history than B0** (found on 2026-12-28, after both comparisons). The
+  baseline sends the model's reasoning back to it at every step. RepoPilot dropped it, and 2,113 of the
+  3,395 B1 and B2 turns had no other text. RepoPilot also blanked all but the last 12 tool results, which
+  affected 86 of the 100 runs. The baseline kept everything, and its largest prompt was 59k tokens. So
+  the gap to B0 is not only fixed tools against a shell. How much of it this explains has not been
+  measured.
+- **B2 hardly tested planning and review.** The plan request got no visible text in the first turn in 46
+  of 50 runs. The review ran in 19 runs, and the only thing it ever flagged was an empty patch, in 4.
 - In four tasks some tests fail on untouched code (decision 19 and the note under it).
 - The provider states no rate limits and may use prompts for training.
 

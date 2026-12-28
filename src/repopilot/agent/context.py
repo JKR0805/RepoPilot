@@ -18,8 +18,10 @@ class Conversation:
     def add_user(self, text: str) -> None:
         self.messages.append({"role": "user", "content": text})
 
-    def add_assistant(self, turn: ModelTurn) -> None:
+    def add_assistant(self, turn: ModelTurn, keep_reasoning: bool = False) -> None:
         message: dict[str, Any] = {"role": "assistant", "content": turn.text or None}
+        if keep_reasoning and turn.reasoning:
+            message["reasoning_content"] = turn.reasoning
         if turn.tool_calls:
             message["tool_calls"] = [
                 {
@@ -43,7 +45,9 @@ class Conversation:
         last = self.messages[-1]
         self.messages[-1] = {**last, "content": f"{last['content']}\n{note}"}
 
-    def compact(self, keep_recent: int) -> None:
+    def compact(self, keep_recent: int | None) -> None:
+        if keep_recent is None:
+            return
         results = [i for i, m in enumerate(self.messages) if m["role"] == "tool"]
         for i in results[: max(len(results) - keep_recent, 0)]:
             self.messages[i] = {**self.messages[i], "content": OMITTED}

@@ -142,3 +142,21 @@ This checks one file per task, so it narrows decision 11 but does not close it.
 
 Done on 2026-12-27: 245 runs on 49 tasks. django-13344 is excluded, because its official fix failed
 scoring twice. Results are in [results_v2.md](results_v2.md).
+
+## Version 3 of B1: full history
+
+22. B1 version 3 (`configs/nvidia_super_b1_v3.yaml`) differs from version 2 only in what the model sees of
+    its own history. The reasons are in [results_v2.md](results_v2.md#history-and-b2-found-afterwards).
+
+    - **`keep_reasoning: true`** sends the model's `reasoning_content` back with each earlier turn, as
+      mini-swe-agent does. The default is false, which is the behaviour of versions 1 and 2.
+    - **`keep_recent_results: null`** keeps every tool result. The default is still 12. BUILD_SPEC 5.7 says
+      one compaction rule applies to every configuration, so a comparison of B1 with B2 must give both
+      the same two settings.
+    - The trace now records the reasoning in every configuration. This does not change what the model is
+      sent.
+    - Tools, prompts and limits are those of version 2. The input-token limit stays at 2 million; the
+      baseline, with full history, used at most 1.2 million in a run of the second comparison.
+
+    The change was chosen after reading both 50-task samples, so it has to be measured on tasks that
+    neither used. No model has run with it.

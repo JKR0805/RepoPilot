@@ -72,7 +72,9 @@ Secondary comparisons, Holm correction over the three:
 - **B0 did better than B2.** B2 resolved no task that B0 did not.
 - **B0 against B1 is undecided,** and so is B1 against B2. Undecided does not mean equal: with 49
   tasks only a large difference shows.
-- **Nothing here shows that planning and review help.** B2 resolved no task that B1 did not.
+- **Nothing here shows that planning and review help.** B2 resolved no task that B1 did not. It does not
+  show that they hurt either, because B2 hardly did them (see
+  [History and B2](#history-and-b2-found-afterwards)).
 
 ## Changes left by unfinished runs
 
@@ -94,6 +96,36 @@ What is left in version 2 is patches that were submitted but do not resolve the 
 18 of 38 for B2) and runs that reach the step limit (12 and 11). Each is labelled in
 [failures_v2.md](failures_v2.md).
 
+## History and B2, found afterwards
+
+Found on 2026-12-28 by reading the code and the traces after the scores were known. The scores stand.
+
+**B1 and B2 saw less of their own history than the baseline,** in both versions:
+
+| | B0 baseline | B1 and B2 |
+|---|---|---|
+| The model's earlier reasoning | sent back at every step | dropped |
+| Older tool results | all kept | all but the last 12 blanked |
+
+- In version 2, 1,157 of 1,831 B1 turns and 1,132 of 1,820 B2 turns had no text besides the reasoning. Of
+  those turns the model later saw only its tool calls.
+- The blanking was not needed for space. The baseline's largest prompt was 42k tokens, and the model
+  takes at least 262k.
+- In B1 version 2, 142 of 589 file reads (24%) mostly repeated a read whose result had been blanked. The
+  file had been edited in between in 24 of them. In the baseline 14 of 316 reads (4%) went back as far,
+  counting only reads made with `sed -n`, so the two rates are not exactly comparable.
+- Runs that reached the step limit repeated the most: a median of 8 calls for B1, counting these reads and
+  identical searches and scripts, against 0 for resolved runs. Longer runs also have more chances to
+  repeat, so this fits the explanation but does not prove it.
+
+So the comparison with B0 is not only fixed tools against a shell. How much of the gap this explains has
+not been measured. Version 3 of B1 changes only this (decision 22 in [decisions.md](decisions.md)), and no
+model has run with it.
+
+**B2 hardly tested planning and review.** In version 2 the plan request got no visible text in the first
+turn in 47 of 49 runs, and the review raised no flag in any of the 38 runs that finished. B2 was close to
+a second run of B1, so part of the difference between them may be chance.
+
 ## Interruptions and limits
 
 - Docker stopped once, and the comparison was paused or stopped three more times (two laptop restarts
@@ -104,7 +136,7 @@ What is left in version 2 is patches that were submitted but do not resolve the 
 - These are single runs. In the [repeats](results.md#repeats) of the first comparison, outcomes were
   mostly stable, on ten tasks.
 - The changes were tested together, so this does not show which of them helped.
-- The baseline differs in more than the tools, see
+- The baseline differs in more than the tools, see [above](#history-and-b2-found-afterwards) and
   [results.md](results.md#limits-of-the-comparison).
 
 ## By task

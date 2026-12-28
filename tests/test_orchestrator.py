@@ -4,17 +4,20 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from helpers import (
     HAPPY,
     PRICE,
+    ROOT,
     ScriptedModel,
     make_config,
     turn,
 )
 
+from repopilot.agent.context import OMITTED
 from repopilot.agent.orchestrator import run_task
 from repopilot.sandbox.local_sandbox import LocalSandbox
-from repopilot.schema import Limits, ModelTurn, RunSummary, Task
+from repopilot.schema import AgentConfig, Limits, ModelTurn, RunSummary, Task
 from repopilot.trace import reader
 
 
@@ -198,3 +201,41 @@ def test_approval(
     kinds = [e.kind for e in events(tmp_path)]
     assert kinds.count("approval") == 1 and kinds.count("end") == 1
     assert not (folder / "awaiting_approval").exists()
+
+
+THINKING = [t.model_copy(update={"reasoning": f"thought {i} \ud800"}) for i, t in enumerate(HAPPY)]
+
+
+def test_history_is_blanked_and_reasoning_dropped_as_in_version_2(run: Any, tmp_path: Path) -> None:
+    _, model = run(THINKING, keep_recent_results=1)
+    last = model.requests[-1]
+    assert [m["content"] == OMITTED for m in last if m["role"] == "tool"] == [True, True, False]
+    assert not any("reasoning_content" in m for m in last)
+    # the trace has it either way
+    responses = [e.payload for e in events(tmp_path) if e.kind == "model_response"]
+    assert [r["reasoning"] for r in responses] == [f"thought {i} ?" for i in range(4)]
+
+
+def test_full_history_reaches_the_model_and_the_checkpoint(run: Any, tmp_path: Path) -> None:
+    summary, model = run(THINKING, keep_recent_results=None, keep_reasoning=True)
+    assert summary.terminal_state == "submitted"
+    last = model.requests[-1]
+    assert not any(m["content"] == OMITTED for m in last if m["role"] == "tool")
+    sent = [m["reasoning_content"] for m in last if m["role"] == "assistant"]
+    assert sent == [f"thought {i} ?" for i in range(3)]
+    stored = [m for m in checkpointed_values(tmp_path)["messages"] if m["role"] == "assistant"]
+    assert [m["reasoning_content"] for m in stored] == [f"thought {i} ?" for i in range(4)]
+
+
+def test_version_3_changes_only_the_history() -> None:
+    def load(version: str) -> dict[str, Any]:
+        text = (ROOT / "configs" / f"nvidia_super_b1_{version}.yaml").read_text()
+        return AgentConfig.model_validate(yaml.safe_load(text)).model_dump()
+
+    old, new = load("v2"), load("v3")
+    changed = {k: (old[k], new[k]) for k in old if old[k] != new[k]}
+    assert changed == {
+        "name": ("b1-v2-nemotron-super", "b1-v3-nemotron-super"),
+        "keep_recent_results": (12, None),
+        "keep_reasoning": (False, True),
+    }
