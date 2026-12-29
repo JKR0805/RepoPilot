@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from repopilot.agent.budget import Price
+from repopilot.errors import ModelError
 from repopilot.sandbox.base import ExecResult, Sandbox
 from repopilot.sandbox.local_sandbox import LocalSandbox
 from repopilot.schema import (
@@ -130,8 +131,10 @@ class ScriptedModel:
 
     model_id = "scripted/model"
 
-    def __init__(self, turns: list[ModelTurn]) -> None:
+    def __init__(self, turns: list[ModelTurn], review: str = "ACCEPT") -> None:
         self.turns = turns
+        self.review = review
+        self.reviewed: list[list[dict[str, Any]]] = []
         self.requests: list[list[dict[str, Any]]] = []
         self.must_call: list[str | None] = []
 
@@ -140,7 +143,13 @@ class ScriptedModel:
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
         must_call: str | None = None,
+        within_s: float | None = None,
     ) -> ModelTurn:
+        if not tools:
+            self.reviewed.append(messages)
+            if self.review == "ERROR":
+                raise ModelError("timed out")
+            return turn(text=self.review)
         self.requests.append([dict(m) for m in messages])
         self.must_call.append(must_call)
         if must_call:

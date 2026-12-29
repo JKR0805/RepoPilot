@@ -2,6 +2,8 @@
 
 import json
 import os
+import queue
+import threading
 import time
 from collections.abc import Callable
 from typing import Any, Protocol
@@ -22,6 +24,7 @@ class Model(Protocol):
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
         must_call: str | None = None,
+        within_s: float | None = None,
     ) -> ModelTurn: ...
 
 
@@ -65,6 +68,27 @@ def parse_response(response: Any) -> ModelTurn:
     )
 
 
+def _within(seconds: float, call: Callable[[], ModelTurn]) -> ModelTurn:
+    """Stop waiting after `seconds`. The provider's own timeout does not bound a whole call."""
+    done: queue.Queue[ModelTurn | Exception] = queue.Queue()
+
+    def work() -> None:
+        try:
+            done.put(call())
+        except Exception as exc:
+            done.put(exc)
+
+    # a daemon thread, so that an answer nobody waits for cannot keep the process alive
+    threading.Thread(target=work, daemon=True).start()
+    try:
+        outcome = done.get(timeout=max(seconds, 0))
+    except queue.Empty:
+        raise ModelError(f"no answer within {seconds:.0f} s") from None
+    if isinstance(outcome, Exception):
+        raise outcome
+    return outcome
+
+
 class LiteLLMModel:
     def __init__(self, model_id: str, sleep: Callable[[float], None] = time.sleep) -> None:
         self.model_id = model_id
@@ -75,6 +99,18 @@ class LiteLLMModel:
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
         must_call: str | None = None,
+        within_s: float | None = None,
+    ) -> ModelTurn:
+        if within_s is None:
+            return self._complete(messages, tools, must_call, None)
+        return _within(within_s, lambda: self._complete(messages, tools, must_call, within_s))
+
+    def _complete(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        must_call: str | None,
+        within_s: float | None,
     ) -> ModelTurn:
         # stop litellm fetching its cost map at import: our prices come from configs/
         os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
@@ -84,19 +120,27 @@ class LiteLLMModel:
         choice: Any = "auto"
         if must_call:
             choice = {"type": "function", "function": {"name": must_call}}
+        give_up_at = time.monotonic() + within_s if within_s is not None else None
         for attempt in range(len(BACKOFF_S) + 1):
+            timeout = float(REQUEST_TIMEOUT_S)
+            if give_up_at is not None:
+                timeout = max(give_up_at - time.monotonic(), 1.0)
             try:
                 response = litellm.completion(
                     model=self.model_id,
                     messages=messages,
-                    tools=tools,
-                    tool_choice=choice,
-                    timeout=REQUEST_TIMEOUT_S,
+                    # providers refuse an empty tool list
+                    **({"tools": tools, "tool_choice": choice} if tools else {}),
+                    timeout=timeout,
+                    # the client otherwise retries a timed-out request by itself, twice
+                    **({"max_retries": 0} if within_s is not None else {}),
                     num_retries=0,
                 )
                 return parse_response(response)
             except Exception as exc:
-                if attempt == len(BACKOFF_S) or not _retryable(exc):
+                wait = BACKOFF_S[attempt] if attempt < len(BACKOFF_S) else None
+                late = give_up_at is not None and time.monotonic() + (wait or 0) >= give_up_at
+                if wait is None or late or not _retryable(exc):
                     raise ModelError(f"{type(exc).__name__}: {str(exc)[:500]}") from exc
-                self._sleep(BACKOFF_S[attempt])
+                self._sleep(wait)
         raise AssertionError("unreachable")

@@ -30,8 +30,10 @@ def build_manifest(
         sample_seed=int(seed) if seed else None,
         harness_version=version("swebench"),
         model_id=config.model_id,
-        prompt_hashes=prompts.prompt_hashes(Path(config.system_prompt_file)),
-        tool_schema_hash=tool_schema_hash(),
+        prompt_hashes=prompts.prompt_hashes(
+            Path(config.system_prompt_file), config.review_tests or config.review_by_model
+        ),
+        tool_schema_hash=tool_schema_hash(config.require_plan),
         config=config,
         prices={config.model_id: price.model_dump()},
         code_commit=code_commit(Path(__file__).parent),

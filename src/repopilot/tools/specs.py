@@ -98,6 +98,27 @@ TOOL_SPECS: list[dict[str, Any]] = [
 ]
 
 
-def tool_schema_hash() -> str:
-    canonical = json.dumps(TOOL_SPECS, sort_keys=True, separators=(",", ":"))
+WRITE_PLAN = _tool(
+    "write_plan",
+    "Write down your plan before your first edit. Edits are refused until you have. "
+    "Call it again if the plan changes.",
+    {
+        "cause": {**_STR, "description": "What causes the issue, and in which code."},
+        "change": {**_STR, "description": "Which files you will change, and how."},
+        "other_cases": {
+            **_STR,
+            "description": "Other inputs, positions or nearby code where the same fault can occur.",
+        },
+        "checks": {**_STR, "description": "How you will show that the change works."},
+    },
+    ["cause", "change", "other_cases", "checks"],
+)
+
+
+def tool_specs(require_plan: bool = False) -> list[dict[str, Any]]:
+    return [WRITE_PLAN, *TOOL_SPECS] if require_plan else TOOL_SPECS
+
+
+def tool_schema_hash(require_plan: bool = False) -> str:
+    canonical = json.dumps(tool_specs(require_plan), sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode()).hexdigest()

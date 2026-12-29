@@ -139,6 +139,12 @@ class AgentConfig(_Model):
     keep_reasoning: bool = False
     # on the last step, make the model call finish if it has changed the code
     force_finish: bool = False
+    # with use_plan: refuse edits until the model has called write_plan
+    require_plan: bool = False
+    # with use_review: rerun the model's tests with and without its change
+    review_tests: bool = False
+    # with use_review: a separate model call that sees only the issue and the change
+    review_by_model: bool = False
     require_approval: bool = False
 
 

@@ -225,3 +225,57 @@ scoring twice. Results are in [results_v2.md](results_v2.md).
     Of the seven unsubmitted changes, three were correct: one of four from version 3 (sphinx-10449) and
     two of three from version 4 (django-14999, django-12125). Had they been submitted, version 3 would
     have resolved 12 of the 20 tasks and version 4 would have resolved 13, instead of 11 each.
+
+## A new B2 on version 5: a required plan and a fresh review
+
+25. B2 version 5 (`configs/nvidia_super_b2_v5.yaml`) is B1 version 5 with a new plan step and a new review.
+    There is no B2 version 3 or 4. Version 2 of B2 hardly planned or reviewed, so it did not test either.
+
+    - **`require_plan: true`.** `apply_edit` is refused until the model has called `write_plan`, which asks for
+      the cause, the change, other cases and the checks. The call stays in the history.
+    - **`review_tests: true`.** After `finish`, the tests the model ran are run again, then on the original
+      code. A test is reported only if it fails twice with the change and passes without it.
+    - **`review_by_model: true`.** The same model gets a new conversation with only the issue and the diff,
+      and answers ACCEPT or REVISE. This call counts as one of the 60 steps.
+    - A change is sent back at most once. The test and model checks are skipped when fewer than 8 steps, 5
+      minutes or 600,000 input tokens are left, and a review that fails does not stop the submission.
+
+    The reviewer was tried first on 29 scored changes from used tasks outside the 20 trial tasks, one call
+    each. It objected to 3 of 13 wrong changes and to 1 of 16 correct ones. With the verdict as a forced
+    tool call it was 2 of 13 and 1 of 16. So it can be expected to catch few wrong changes. A review took
+    91 seconds in the median and more than 10 minutes at worst, so it is limited to 7 minutes.
+
+    The trial uses the same 20 used tasks as versions 3 and 4. It is to show whether the plan and the review
+    now take place, and whether changes that are sent back get better or worse. For that, the change
+    before the review is scored as well. It is not a result, and it does not compare B2 with the baseline.
+
+    **Outcome of the trial.** Version 5 of B2 resolved 13 of the 20 tasks. Versions 3 and 4 of B1 resolved
+    11 each and the baseline 12, in one run each. All 20 runs submitted a change, two of them through the
+    forced finish on step 60: sphinx-7440, which was resolved, and django-15629, which was not. Without that
+    rule the count is 12. With it, versions 3 and 4 would have had 12 and 13. So this trial shows no gain from
+    the plan or the review. B1 version 5 has not been run on all 20 tasks.
+
+    | Same 20 tasks, one run each | Resolved | Submitted | Steps | Input tokens |
+    |---|---:|---:|---:|---:|
+    | B0 (for context) | 12 | 18 | 761 | 11.1M |
+    | B1 version 3 | 11 | 15 | 710 | 15.2M |
+    | B1 version 4 | 11 | 17 | 799 | 19.8M |
+    | B2 version 5 | 13 (12 without the forced finish) | 20 | 700 | 13.8M |
+
+    The baseline has no forced finish, and these tasks have been used for development several times. The
+    B0 row is there for context, not as a comparison.
+
+    - **The plan now takes place.** All 20 runs wrote one before the first successful edit. One run had an
+      edit refused first (sympy-18698).
+    - **The reviewer found nothing.** It answered in 16 runs and accepted every change: 12 correct and 4
+      wrong. In two runs it gave no answer within 7 minutes (xarray-6992, sympy-13615), and both
+      changes were wrong. The two forced runs had no steps left for a review.
+    - **The test rerun did not help either.** It ran on 18 changes. It flagged none of the 6 wrong ones and
+      2 of the 12 correct ones (sympy-18698, sphinx-10449). In both, the flagged test asserted the old
+      behaviour, and the official fix changes that same test. The check cannot tell such a test from
+      a regression. The model kept both changes as they were, so no change got better or worse.
+    - **The plan can miss the related case it asks for.** In django-11728, `replace_unnamed_groups` has the
+      same fault as `replace_named_groups`. The plan did not name it, and the change fixed only one.
+
+    The review therefore altered no submitted change in this trial. The effect of the plan alone has not
+    been measured.

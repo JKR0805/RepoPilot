@@ -17,6 +17,8 @@ class GraphState(TypedDict):
     finish_requested: bool
     review_done: bool
     review_flags: list[str]
+    plan: dict[str, Any] | None
+    tests_run: list[str]
     files_read: list[str]
     test_files_touched: list[str]
     edited_files: list[str]
@@ -38,6 +40,8 @@ def initial_state() -> GraphState:
         finish_requested=False,
         review_done=False,
         review_flags=[],
+        plan=None,
+        tests_run=[],
         files_read=[],
         test_files_touched=[],
         edited_files=[],

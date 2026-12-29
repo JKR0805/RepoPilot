@@ -67,6 +67,13 @@ class _NoArgs(_Args):
     pass
 
 
+class _WritePlan(_Args):
+    cause: str = Field(min_length=1)
+    change: str = Field(min_length=1)
+    other_cases: str = Field(min_length=1)
+    checks: str = Field(min_length=1)
+
+
 class _Finish(_Args):
     summary: str
 
@@ -74,6 +81,7 @@ class _Finish(_Args):
 _Handler = Callable[[ToolContext, Any, list[str]], Outcome]
 
 _TOOLS: dict[str, tuple[type[_Args], _Handler]] = {
+    "write_plan": (_WritePlan, lambda c, a, e: Outcome("plan recorded; you can edit now")),
     "list_files": (_ListFiles, lambda c, a, e: fs.list_files(c, a.path, a.depth)),
     "search_text": (
         _SearchText,
@@ -100,7 +108,7 @@ class ToolRegistry:
     ) -> ToolResult:
         start = time.monotonic()
         entry = _TOOLS.get(call.tool)
-        if entry is None:
+        if entry is None or (call.tool == "write_plan" and not self.config.require_plan):
             return self._rejected(call, "unknown_tool", f"no tool named {call.tool[:80]!r}")
         model, handler = entry
         try:

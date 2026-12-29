@@ -13,6 +13,11 @@ NOTICE_SECONDS = 300
 LAST_STEPS = 3
 LAST_SECONDS = 120
 NOTICE_TOKENS = 0.1
+# a finished run that is sent back must not be lost to a limit
+REVISE_STEPS = 8
+REVISE_SECONDS = 300
+REVISE_TOKENS = 600_000
+REVIEW_SECONDS = 420
 FINISH_NOW = (
     "If your change is in place, call finish now: a run that does not finish scores nothing"
 )
@@ -76,6 +81,15 @@ class Budget:
         """Too little is left to act on a review."""
         steps, seconds, _ = self._left(totals)
         return steps < 3 or seconds < 60
+
+    def review_seconds(self, totals: Totals) -> float:
+        """How long a review may take and still leave time to act on it."""
+        return min(self._left(totals)[1] - REVISE_SECONDS, REVIEW_SECONDS)
+
+    def room_to_revise(self, totals: Totals) -> bool:
+        """Enough is left to fix a change after a review, and to finish."""
+        steps, seconds, tokens = self._left(totals)
+        return steps >= REVISE_STEPS and seconds >= REVISE_SECONDS and tokens >= REVISE_TOKENS
 
     def _left(self, totals: Totals) -> tuple[int, float, int]:
         limits = self.limits

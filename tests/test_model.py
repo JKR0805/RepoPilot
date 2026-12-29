@@ -1,5 +1,7 @@
 """Retry behaviour of the model adapter; no network."""
 
+import threading
+import time
 from types import SimpleNamespace
 from typing import Any
 
@@ -7,6 +9,8 @@ import pytest
 
 from repopilot.agent.model import BACKOFF_S, LiteLLMModel, parse_response
 from repopilot.errors import ModelError
+from repopilot.review.reviewer import problems
+from repopilot.schema import ModelTurn, Usage
 
 
 class _RateLimited(Exception):
@@ -59,5 +63,49 @@ def test_a_required_call_is_sent_as_tool_choice(
         )
 
     monkeypatch.setattr(litellm, "completion", answer)
-    LiteLLMModel("provider/model").complete([], [], must_call)
+    LiteLLMModel("provider/model").complete([], [{"type": "function"}], must_call)
     assert sent["tool_choice"] == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Looks fine.\nACCEPT", None),
+        ("Fails for None.\n\n**REVISE**", "Fails for None."),
+        ("I would not ACCEPT this: x breaks.\nREVISE", "I would not ACCEPT this: x breaks."),
+        ("no verdict", None),
+        ("REVISE\n\nThe change breaks x.", "The change breaks x."),
+        ("REVISE", None),
+    ],
+)
+def test_reviewer_answers(text: str, expected: str | None) -> None:
+    assert problems(ModelTurn(text=text, tool_calls=[], usage=Usage())) == expected
+
+
+def test_a_deadline_stops_the_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    import litellm
+
+    timeouts: list[float] = []
+
+    def refuse(**kwargs: Any) -> None:
+        timeouts.append(kwargs["timeout"])
+        raise _RateLimited("slow down")
+
+    monkeypatch.setattr(litellm, "completion", refuse)
+    with pytest.raises(ModelError):
+        LiteLLMModel("provider/model", sleep=lambda s: None).complete([], [], within_s=10)
+    assert 1 < len(timeouts) < len(BACKOFF_S) and max(timeouts) <= 10
+
+
+def test_a_deadline_holds_when_the_provider_does_not_answer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import litellm
+
+    release = threading.Event()
+    monkeypatch.setattr(litellm, "completion", lambda **kwargs: release.wait(30))
+    started = time.monotonic()
+    with pytest.raises(ModelError, match="no answer within"):
+        LiteLLMModel("provider/model").complete([], [], within_s=0.3)
+    assert time.monotonic() - started < 5
+    release.set()

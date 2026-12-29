@@ -23,8 +23,10 @@ from repopilot.trace import reader
 
 @pytest.fixture
 def run(sandbox: LocalSandbox, task: Task, tmp_path: Path):  # type: ignore[no-untyped-def]
-    def go(turns: list[ModelTurn], **config: Any) -> tuple[RunSummary | None, ScriptedModel]:
-        model = ScriptedModel(turns)
+    def go(
+        turns: list[ModelTurn], says: str = "ACCEPT", **config: Any
+    ) -> tuple[RunSummary | None, ScriptedModel]:
+        model = ScriptedModel(turns, says)
         out = run_task(task, make_config(**config), model, sandbox, tmp_path / "run", PRICE)
         return out, model
 
@@ -84,6 +86,70 @@ def test_finish_is_not_forced_without_a_change(run: Any) -> None:
 def test_finish_is_not_forced_by_default(run: Any) -> None:
     summary, model = run(HAPPY, limits=Limits(max_steps=3))
     assert summary.terminal_state == "step_limit" and model.must_call == [None] * 3
+
+
+PLAN = {"cause": "minus", "change": "ops.py", "other_cases": "none", "checks": "tests"}
+EDIT = turn("apply_edit", path="calc/ops.py", old="a - b", new="a + b")
+DONE = turn("finish", summary="x")
+
+
+def test_edits_are_refused_until_there_is_a_plan(run: Any, repo: Path, tmp_path: Path) -> None:
+    turns = [EDIT, turn("write_plan", **PLAN), EDIT, DONE]
+    summary, model = run(turns, use_plan=True, require_plan=True)
+    results = [e.payload for e in events(tmp_path) if e.kind == "tool_result"]
+    assert [r["rejected_reason"] for r in results] == ["plan_required", "", "", ""]
+    assert summary.lines_added == 1 and checkpointed_values(tmp_path)["plan"] == PLAN
+    assert "State your plan now" not in str(model.requests[0])
+
+
+def test_write_plan_does_not_exist_without_the_setting(run: Any, tmp_path: Path) -> None:
+    run([turn("write_plan", **PLAN), DONE])
+    results = [e.payload for e in events(tmp_path) if e.kind == "tool_result"]
+    assert results[0]["rejected_reason"] == "unknown_tool"
+
+
+def test_reviewer_sees_only_the_issue_and_the_change(run: Any) -> None:
+    summary, model = run(HAPPY, use_review=True, review_by_model=True)
+    assert summary.terminal_state == "submitted" and summary.review_flags == []
+    assert summary.totals.steps == len(HAPPY) + 1
+    ((system, user),) = model.reviewed
+    assert "+    return a + b" in user["content"] and "returns -1" in user["content"]
+    assert "calc.ops" not in user["content"] and "reviewing a change" in system["content"]
+
+
+def test_an_objection_sends_the_change_back_once(run: Any) -> None:
+    turns = [*HAPPY, turn("finish", summary="checked")]
+    said = "add('a', 'b') is wrong.\n\n**REVISE**"
+    summary, model = run(turns, says=said, use_review=True, review_by_model=True)
+    assert summary.terminal_state == "submitted"
+    assert summary.review_flags == ["reviewer_objects"] and len(model.reviewed) == 1
+    assert "add('a', 'b') is wrong." in model.requests[-1][-1]["content"]
+    assert "REVISE" not in model.requests[-1][-1]["content"]
+
+
+def test_tests_the_change_broke_send_it_back(run: Any, repo: Path) -> None:
+    (repo / "tests" / "test_ops.py").write_text(
+        "from calc.ops import add\n\n\ndef test_minus():\n    assert add(5, 3) == 2\n"
+    )
+    turns = [*HAPPY, turn("finish", summary="meant to")]
+    summary, model = run(turns, use_review=True, review_tests=True)
+    assert summary.review_flags == ["tests_broken"] and summary.terminal_state == "submitted"
+    assert "tests/test_ops.py::test_minus" in model.requests[-1][-1]["content"]
+    assert "+    return a + b" in summary.patch
+
+
+def test_a_failed_review_does_not_lose_the_change(run: Any) -> None:
+    summary, _ = run(HAPPY, says="ERROR", use_review=True, review_by_model=True)
+    assert summary.terminal_state == "submitted" and summary.review_flags == ["review_failed"]
+    assert "+    return a + b" in summary.patch
+
+
+def test_a_finished_run_is_not_reviewed_when_little_is_left(run: Any, tmp_path: Path) -> None:
+    limits = Limits(max_steps=10)
+    settings = {"use_review": True, "review_by_model": True, "limits": limits}
+    summary, model = run(HAPPY, says="Bad.\nREVISE", **settings)
+    assert summary.terminal_state == "submitted" and model.reviewed == []
+    assert [e.payload["skipped"] for e in events(tmp_path) if e.kind == "review"]
 
 
 def test_cost_limit(run: Any) -> None:
@@ -248,8 +314,8 @@ def test_full_history_reaches_the_model_and_the_checkpoint(run: Any, tmp_path: P
     assert [m["reasoning_content"] for m in stored] == [f"thought {i} ?" for i in range(4)]
 
 
-def load_version(version: str) -> dict[str, Any]:
-    text = (ROOT / "configs" / f"nvidia_super_b1_{version}.yaml").read_text()
+def load_version(version: str, arm: str = "b1") -> dict[str, Any]:
+    text = (ROOT / "configs" / f"nvidia_super_{arm}_{version}.yaml").read_text()
     return AgentConfig.model_validate(yaml.safe_load(text)).model_dump()
 
 
@@ -285,3 +351,17 @@ def test_version_5_is_version_3_with_a_forced_finish_and_the_token_limit() -> No
         "name": ("b1-v3-nemotron-super", "b1-v5-nemotron-super"),
         "force_finish": (False, True),
     }
+
+
+def test_b2_version_5_is_b1_version_5_with_a_plan_and_a_review() -> None:
+    old, new = load_version("v5"), load_version("v5", "b2")
+    assert differences(old, new) == {
+        "name": ("b1-v5-nemotron-super", "b2-v5-nemotron-super"),
+        "system_prompt_file": ("prompts/system_b1.md", "prompts/system_b2_v5.md"),
+        **dict.fromkeys(
+            ("use_plan", "use_review", "require_plan", "review_tests", "review_by_model"),
+            (False, True),
+        ),
+    }
+    b1, b2 = ((ROOT / c["system_prompt_file"]).read_text().strip() for c in (old, new))
+    assert b2.startswith(b1)
