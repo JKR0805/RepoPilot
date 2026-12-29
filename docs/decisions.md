@@ -279,3 +279,57 @@ scoring twice. Results are in [results_v2.md](results_v2.md).
 
     The review therefore altered no submitted change in this trial. The effect of the plan alone has not
     been measured.
+
+## The 100-task comparison (written before any model ran on these tasks)
+
+26. `instances/verified_sample100_seed20261229.txt` is the third sample. `scripts/draw_third_sample.py`
+    drew it once, with seed 20261229 and the same stratified method, from the 400 Verified tasks that are
+    in no earlier list and have no earlier run. It is not redrawn.
+
+    - **Question.** Has the tools-only agent caught up with the baseline? B0 (mini-swe-agent 3.1.0 with
+      `configs/b0_overrides.yaml`) is compared with B1 version 5 (`configs/nvidia_super_b1_v5.yaml`), with
+      the same model, 60 steps and 30 minutes. B2 is left out: its trial showed no gain (decision 25).
+    - **Runs.** Each task is run once with each, 200 runs. The two follow each other on a task, and
+      which goes first alternates. Tasks are taken in a shuffled order: the sorted ids, shuffled by Python's
+      `random.Random(20261229)`. Counting from zero, B0 goes first on even positions.
+    - **Frozen files.** `src`, `configs`, `prompts`, `pyproject.toml` and `uv.lock` stay as they are at commit
+      `907e7f2` until the last run is scored.
+    - **Exclusions.** Decision 19's rule applies: the official fix must resolve the task and an empty patch
+      must not, with one retry. The check is made on each task just before its first model run. An excluded task
+      is not replaced.
+    - **Faults.** A run lost to a machine or service fault is run again, and only for that reason. A task
+      that one side still cannot finish leaves the comparison, and is named.
+
+    **Main score.** Tasks resolved, paired by task, with B1 as configured. Two readings are fixed now. Both can
+    hold; if neither does, the result is "undecided".
+
+    - *One is better*: the exact two-sided McNemar test gives p below 0.05.
+    - *B1 is less than 10 points behind*: the 95% interval of B1's rate minus B0's lies above -10 points.
+      The interval is the paired Wald interval after adding 0.5 to each of the four cells. "Caught up" is only
+      used in this sense. A test that is not significant does not show it.
+
+    **Second score.** It must be reported beside the main one. B1 has to call `finish` on step 60 if it changed
+    the code, and the baseline has no such rule. So every B1 run finished that way is counted as
+    unresolved, and the same test and interval are repeated. This is a cautious figure, because the model
+    might have finished on step 60 by itself. If a reading holds only for the main score, the headline
+    says that it depends on the forced finish. The baseline's step-limited runs leave no patch, so there is no
+    matching figure for it.
+
+    **Also reported, without tests:** terminal states, steps, input tokens and time.
+
+    **What it can show.** Simulated with 100 tasks and 40,000 repetitions:
+
+    | True share solved by only B1 / only B0 | B0 found better | B1 found less than 10 points behind |
+    |---|---:|---:|
+    | 5% / 5% (equal) | 1% | 87% |
+    | 8% / 8% (equal) | 1% | 71% |
+    | 4% / 12% (8 points behind) | 44% | 9% |
+    | 2% / 12% (10 points behind) | 74% | 4% |
+    | 10% / 2% (8 points ahead) | 0% | 100% |
+
+    In the last row B1 is found better in 56% of the repetitions. Exclusions lower these figures slightly.
+
+    **Conduct.** No scores are looked at before the end. `scripts/analyze_b0_b1.py` does the analysis and shows
+    none until every task is accounted for. It was tested on the second sample, where it gives the published
+    counts. The comparison stops early only for time or machine reasons. The result is reported whatever it is,
+    and is not pooled with the earlier samples.
