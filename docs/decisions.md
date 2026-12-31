@@ -335,3 +335,100 @@ scoring twice. Results are in [results_v2.md](results_v2.md).
     and is not pooled with the earlier samples.
 
     **Outcome.** The runs ended on 2026-12-31 and are reported in [results_v3.md](results_v3.md).
+
+## A baseline with the same ending (written before it was built)
+
+27. **Question.** In the 100-task comparison most of B1's lead came from tasks on which the baseline ran out of
+    steps. B1 has two things there that the baseline lacks: warnings from 10 steps before the limit, and a forced
+    finish on the last step. Does B1 version 5 still resolve more tasks when the baseline has both?
+
+    **The new baseline, B0-E ("same ending").** It is mini-swe-agent 3.1.0 with `configs/b0_overrides.yaml`,
+    the same prompt and two additions. Until step 50, or 25 minutes, nothing differs from B0.
+
+    - **Warnings.** They come at the same points as B1's: from 10 steps or 5 minutes before the limit, and in the
+      stricter wording from 3 steps or 2 minutes. They are added to the last command's output, as in B1. The
+      wording is B1's, with "submit your patch" for "call finish" and a reminder that this takes separate
+      commands. B1's warning about input tokens has no counterpart, because the baseline has no such limit.
+    - **Forced finish.** If step 60 ends without a submission and the code has changed, the harness submits the
+      change. A run without a change, or one that ends on time, cost or an error, is not forced. B1 is not
+      forced then either.
+    - **What is submitted.** The difference between the working tree and a snapshot taken before the first step:
+      changes to files git already tracks, and new `.py` files. Left out are test files (`is_test_path`),
+      untracked files at the repository root, and `patch.txt`. The snapshot uses its own index file, so the model's
+      `git diff` is not affected, and commits by the model do not hide changes.
+
+    **Differences that stay, to be reported with the result.**
+
+    - B0-E can work on step 60. B1 has to spend it on `finish`. This favours the baseline.
+    - B1's forced call can be refused, as in django-16263. B0-E's cannot fail that way. B1 is not
+      repaired for this comparison.
+    - B1 only submits files changed with its edit tool. B0-E has a shell, so a stray new file can get in.
+    - One command may take 10 minutes in B0-E. In B1 the limit is 2 minutes, or 5 for tests.
+
+    **Part 1: build and check, on used tasks only.** Nothing here is a result.
+
+    - B0-E is a subclass in `scripts/`, started by a small wrapper. The installed package is not edited. A forced
+      run keeps the exit status `Submitted` and gets its own `forced` mark in the trajectory. An unknown status
+      would be read as a model error, and the run would be repeated.
+    - Tests cover each warning point, a forced run, a run with no change, a stop on time, a commit by
+      the model, a new source file, and the exact bytes of the patch.
+    - **Replay.** The commands of the 23 step-limited baseline runs of the third sample are run again in fresh
+      containers, without a model. The collected changes are scored. This shows how many of those runs held
+      a correct fix. It cannot show what the warnings would have done. As a check of the method, ten submitted
+      runs, drawn with seed 20261231, are replayed as well, and their patches are compared with the originals.
+      Runs whose exit codes differ on replay are named.
+    - Two to four live runs on used tasks, at least one with a low step limit so that it is forced.
+    - The replay and these runs may only lead to repairs of faults. They change neither the design nor the size of
+      part 2.
+
+    **Part 2: the comparison, on new tasks.**
+
+    - **Tasks.** 200, drawn once with seed 20261231 and the same stratified method from the 300 Verified tasks
+      that are in no list and have no run. They are drawn after part 1 is committed.
+    - **Runs.** B0-E and B1 version 5, each once per task, 400 runs, with the same model, 60 steps and 30 minutes.
+      Tasks are taken in the order of the sorted ids shuffled by `random.Random(20261231)`. Counting from zero,
+      B0-E goes first on even positions.
+    - **Frozen files.** B1 is that of commit `907e7f2`. `src`, `configs`, `prompts`, `pyproject.toml`, `uv.lock`,
+      the B0-E files, the sample and the analysis script stay as they are at a commit made before the first run.
+    - **Exclusions.** As in decision 26: the official fix must resolve the task and an empty patch must not, with
+      one retry. An excluded task is not replaced.
+    - **Reruns.** A run lost to a machine or service fault, a pause or the end of a session is run again, and
+      is not scored first. A run that merely reached a limit is never run again.
+    - **If the model is withdrawn.** The tasks finished by both are analysed, and the others are named.
+      The model is not changed.
+
+    **Main score.** Tasks resolved, paired by task, both as configured. Two readings:
+
+    - *One is better*: the exact two-sided McNemar test gives p below 0.05.
+    - *About equal*: the whole 95% interval of B1's rate minus B0-E's lies between -10 and +10 points. The
+      interval is that of decision 26.
+
+    If both hold, the headline says that one is better by less than 10 points. If neither does, the result is
+    "undecided". A test that is not significant does not show that they are equal.
+
+    **Also reported, without tests:** the score with forced runs of both counted as unresolved, the number of
+    warned and forced runs and how many resolved, end states, steps, input tokens and time.
+
+    **What it can show.** Simulated with 20,000 repetitions, in percent of them. A repetition can count for
+    both readings:
+
+    | True share solved by only B1 / only B0-E | Tasks | One found better | About equal | Undecided |
+    |---|---:|---:|---:|---:|
+    | 5% / 5% (equal) | 100 | 2 | 73 | 24 |
+    | | 200 | 3 | 98 | 0 |
+    | 8% / 8% (equal) | 100 | 2 | 42 | 55 |
+    | | 200 | 3 | 88 | 9 |
+    | 10% / 5% (5 points apart) | 100 | 18 | 25 | 57 |
+    | | 200 | 38 | 47 | 16 |
+    | 12% / 4% (8 points apart) | 100 | 43 | 8 | 48 |
+    | | 200 | 78 | 12 | 10 |
+
+    With 100 tasks an undecided result would be likely, so 200 are used. That leaves about 100 unused tasks.
+
+    **What it cannot show.** The plain baseline is not run again. So this does not measure how much
+    the new ending helps the baseline, or which of its two parts matters. It says nothing about other models or
+    step limits.
+
+    **Conduct.** No scores and no end states are shown before the last run is scored. While it runs, only the number
+    of finished runs and faults are looked at. The result is reported whatever it is, and is not pooled with
+    earlier samples.

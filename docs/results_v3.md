@@ -8,6 +8,8 @@ leaderboard result.** Earlier comparisons are in [results.md](results.md) and
 
 - **B1 version 5 resolved more tasks than the baseline, 74 against 62 of 99, but that lead depends on its
   forced finish.** If every forced run counts as unresolved, it is 69 against 62, which could be chance.
+- **B1 also had step warnings that the baseline did not.** They may explain part or all of the lead. See
+  [below](#what-it-does-and-does-not-show).
 - **B1 has caught up in the sense fixed beforehand:** it is less than 10 points behind the baseline. This
   holds with and without the forced finishes.
 - **Most of the lead comes from runs in which the baseline ran out of steps or time.** That was so in 11 of
@@ -61,6 +63,12 @@ finished on step 60 by itself.
   so it is a description and not a test. Of the 15 tasks only B1 resolved, the baseline submitted a wrong
   patch in 4, reached the step limit in 10 and the time limit in 1. Of the baseline's submitted patches a
   slightly larger share was right.
+- **B1 is told when its steps run out, and the baseline is not.** From 10 steps before the limit, B1 is told
+  after every step how many are left and to call `finish`. This was left out of the first version of this page.
+  27 runs got the warning: 10 were then forced, 14 finished by themselves and 3 were still running. Of the 14, 8
+  resolved the task, 3 of them on tasks the baseline missed. If all 27 count as unresolved, B1 has 61
+  and the baseline 62, with 7 tasks only B1 resolved and 8 only the baseline did. That is a harsh lower bound,
+  worked out after the scores were known: some of those runs would have finished without a warning.
 - **A baseline with a forced finish was not tested.** Its step-limited runs leave no patch, so nobody can say
   from these runs how many would have been right. The result is about the two agents as configured here, at
   60 steps.
