@@ -447,3 +447,17 @@ scoring twice. Results are in [results_v2.md](results_v2.md).
       the last two steps, and a replay found no source change left.
     - **One repair.** If reading the change fails, it is tried once more, so that a slow machine does not cost a
       finished change. Runs in which it still fails are named with the result of part 2. None has so far.
+
+    **Preparation of part 2 (2026-12-31, before any run on these tasks).**
+
+    - The sample is `instances/verified_sample200_seed20261231.txt`, drawn once by
+      `scripts/draw_fourth_sample.py`: 100 Django tasks, 20 SymPy and 80 from eight other projects.
+      It shares no task with an earlier list.
+    - The analysis is `scripts/analyze_same_ending.py`. It shows nothing until every task is accounted for, and
+      refuses baseline runs that are not B0-E. With that refusal bypassed for the check, it gives the published
+      counts on the 100-task comparison. A run counts as warned if it got a warning about steps or about time.
+    - **A rule the plan lacked.** After three faults in a row the runner stops and tests the model. If the model
+      answers and this happens twice on the same task, the task is skipped. Its logs are read. If they show no
+      passing service fault, it leaves the comparison and is named, as in decision 26.
+    - The runner prints no scores and no end states. It was tested with a stand-in for the model, and with one
+      full run of both agents on django-11066, a used task.
