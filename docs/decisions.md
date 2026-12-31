@@ -333,3 +333,5 @@ scoring twice. Results are in [results_v2.md](results_v2.md).
     none until every task is accounted for. It was tested on the second sample, where it gives the published
     counts. The comparison stops early only for time or machine reasons. The result is reported whatever it is,
     and is not pooled with the earlier samples.
+
+    **Outcome.** The runs ended on 2026-12-31 and are reported in [results_v3.md](results_v3.md).

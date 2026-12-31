@@ -13,12 +13,13 @@ why runs failed, and [docs/pilot.md](docs/pilot.md) for the earlier trials.
 
 The tools were then changed (version 2) and measured on 50 new tasks, of which 49 could be scored. The
 tools-only agent went from 15 to 24, a clear gain. The plan-and-review agent went from 15 to 20, which
-could be chance. The baseline resolved 28, so no version of RepoPilot has beaten it. See
-[docs/results_v2.md](docs/results_v2.md).
+could be chance. The baseline resolved 28, ahead of both. See [docs/results_v2.md](docs/results_v2.md).
 
-Afterwards it turned out that RepoPilot had been dropping the model's earlier reasoning and older tool
-results, which the baseline keeps. Version 3 of the tools-only agent keeps both. It has only had a
-development trial on tasks used before, so there is no result for it yet.
+The tools-only agent was then changed again. Version 5 keeps the model's full history, and on its last
+step it is made to hand in its changes. On 100 new tasks, of which 99 could be scored, it resolved
+74 and the baseline 62. That lead depends on the forced last step: if every run ended that way counts as
+unresolved, it is 69 against 62, which could be chance. Either way it is less than 10 points behind the
+baseline, the mark set beforehand for having caught up. See [docs/results_v3.md](docs/results_v3.md).
 
 ## Set up (WSL2 Ubuntu, Docker Desktop running with WSL integration)
 
