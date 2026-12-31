@@ -51,3 +51,9 @@ repopilot compare runs/b0 runs/b1
 - The baseline container's network and resource limits come from the override file, not from
   `DockerSandbox`: capabilities are not dropped there.
 - mini-swe-agent does not pin the dataset revision. Record the revision it loaded.
+
+## B0-E: the baseline with RepoPilot's ending
+
+`scripts/b0_same_ending.py` takes the same arguments as `mini-extra swebench` and adds the step warnings and
+forced finish of B1 version 5 (decision 27). Run it with the Python of the mini-swe-agent environment. A
+forced run has `"forced": true` under `info.ending` in its trajectory.

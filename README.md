@@ -16,11 +16,12 @@ tools-only agent went from 15 to 24, a clear gain. The plan-and-review agent wen
 could be chance. The baseline resolved 28, ahead of both. See [docs/results_v2.md](docs/results_v2.md).
 
 The tools-only agent was then changed again. Version 5 keeps the model's full history, and on its last
-step it is made to hand in its changes. On 100 new tasks, of which 99 could be scored, it resolved
-74 and the baseline 62. That lead depends on the forced last step: if every run ended that way counts as
-unresolved, it is 69 against 62, which could be chance. The agent is also warned when its
-steps run out, which the baseline is not. On both scores it is less than 10 points behind the baseline,
-the mark set beforehand for having caught up. See [docs/results_v3.md](docs/results_v3.md).
+step it is made to hand in its changes. On 100 new tasks, of which 99 could be scored, it resolved 74
+and the baseline 62. That lead depends on the forced last step: if every run ended that way counts as
+unresolved, it is 69 against 62, which could be chance. The agent is also warned when its steps run out,
+which the baseline is not. If the baseline's unfinished changes are counted too, it has 69 against 74,
+which could also be chance. On both planned scores it is less than 10 points behind the baseline, the mark set
+beforehand for having caught up. See [docs/results_v3.md](docs/results_v3.md).
 
 ## Set up (WSL2 Ubuntu, Docker Desktop running with WSL integration)
 

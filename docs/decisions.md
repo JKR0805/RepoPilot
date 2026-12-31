@@ -432,3 +432,18 @@ scoring twice. Results are in [results_v2.md](results_v2.md).
     **Conduct.** No scores and no end states are shown before the last run is scored. While it runs, only the number
     of finished runs and faults are looked at. The result is reported whatever it is, and is not pooled with
     earlier samples.
+
+    **Outcome of part 1 (2026-12-31).** B0-E is `scripts/b0_same_ending.py` and the replay is
+    `scripts/replay_b0.py`. The design is unchanged.
+
+    - **Replay.** All 33 runs gave the same exit code for every command. The ten submitted runs gave back
+      their patch byte for byte, the collection rule gave the same patch, and the scores were the same.
+    - **7 of the 23 step-limited runs held a correct fix.** Two had no change left. With those 7 counted, the
+      baseline has 69 of 99 and B1 74, with 9 tasks only B1 resolved and 4 only the baseline did (p = 0.27). This
+      was worked out after the scores were known and leaves out the warnings, so it is not a result.
+    - **Four live runs on used tasks.** django-11066 submitted by itself after 17 steps, without a warning.
+      With a limit of 8 steps, django-14089 was forced and resolved. sympy-22456 and django-11490 had 60
+      steps, were warned from step 50 and were not forced. In both the model had undone its own change in
+      the last two steps, and a replay found no source change left.
+    - **One repair.** If reading the change fails, it is tried once more, so that a slow machine does not cost a
+      finished change. Runs in which it still fails are named with the result of part 2. None has so far.

@@ -8,7 +8,8 @@ leaderboard result.** Earlier comparisons are in [results.md](results.md) and
 
 - **B1 version 5 resolved more tasks than the baseline, 74 against 62 of 99, but that lead depends on its
   forced finish.** If every forced run counts as unresolved, it is 69 against 62, which could be chance.
-- **B1 also had step warnings that the baseline did not.** They may explain part or all of the lead. See
+- **B1 also had step warnings that the baseline did not.** They may explain part or all of the lead.
+  And 7 baseline runs that ran out of steps already held a correct fix: with those it is 74 against 69. See
   [below](#what-it-does-and-does-not-show).
 - **B1 has caught up in the sense fixed beforehand:** it is less than 10 points behind the baseline. This
   holds with and without the forced finishes.
@@ -69,9 +70,11 @@ finished on step 60 by itself.
   resolved the task, 3 of them on tasks the baseline missed. If all 27 count as unresolved, B1 has 61
   and the baseline 62, with 7 tasks only B1 resolved and 8 only the baseline did. That is a harsh lower bound,
   worked out after the scores were known: some of those runs would have finished without a warning.
-- **A baseline with a forced finish was not tested.** Its step-limited runs leave no patch, so nobody can say
-  from these runs how many would have been right. The result is about the two agents as configured here, at
-  60 steps.
+- **A baseline with a forced finish would have been closer.** Its step-limited runs submit no patch, but their
+  commands were later replayed without a model, and the changes they had left were scored. 7 of the 23 were
+  correct. With those counted the baseline has 69 and B1 74, with 9 tasks only B1 resolved and 4 only the
+  baseline did (exact McNemar p = 0.27), which could be chance. This too was worked out after the scores were
+  known. The method is in decision 27, which plans a comparison on new tasks.
 - **It does not say which change helped.** Version 5 differs from version 2, the last one measured on new
   tasks, in more than the forced finish.
 - **One model and one run per task.** Another model, or another step limit, could give another result.
