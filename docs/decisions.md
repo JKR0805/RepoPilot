@@ -461,3 +461,13 @@ scoring twice. Results are in [results_v2.md](results_v2.md).
       passing service fault, it leaves the comparison and is named, as in decision 26.
     - The runner prints no scores and no end states. It was tested with a stand-in for the model, and with one
       full run of both agents on django-11066, a used task.
+
+    **Outcome of part 2.** The runs ended on 2027-01-02 and are reported in [results_v4.md](results_v4.md). B1
+    resolved 139 of 198 tasks and B0-E 122, with 22 tasks only B1 resolved and 5 only B0-E did (p = 0.0015). The
+    interval is +3.5 to +13.5 points. By the readings above, B1 is better. The "about equal" reading is not met,
+    because the interval reaches past 10 points.
+
+    - **A rule the plan lacked.** It did not say what happens when scoring itself never ends. B0-E's patch for
+      sphinx-7985 hung the tests to the 30-minute limit. On 2027-01-02, before any scores were opened, this was
+      set: score the same patch again, and the official fix too. If only the patch hangs, it counts as unresolved.
+      That is what happened.

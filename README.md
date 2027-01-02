@@ -23,6 +23,11 @@ which the baseline is not. If the baseline's unfinished changes are counted too,
 which could also be chance. On both planned scores it is less than 10 points behind the baseline, the mark set
 beforehand for having caught up. See [docs/results_v3.md](docs/results_v3.md).
 
+To see whether its lead depends on that ending, the baseline was given the same warnings and a forced finish,
+and both ran on 200 new tasks, of which 198 could be scored. The tools-only agent still led, with 139 resolved
+against 122 (exact McNemar p = 0.0015). The 95% interval of the lead is 3.5 to 13.5 points. This is one model
+with one run per task, and it does not show what causes the lead. See [docs/results_v4.md](docs/results_v4.md).
+
 ## Set up (WSL2 Ubuntu, Docker Desktop running with WSL integration)
 
 ```bash
